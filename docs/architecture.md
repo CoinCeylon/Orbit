@@ -4,6 +4,7 @@
 - lib/auth.ts initializes Better Auth with email verification, password reset, sessions and TOTP. lib/mail.ts writes a private local inbox by default.
 - db/schema.sql initializes app and auth tables on PostgreSQL or embedded PostgreSQL. app actions validate inputs and check permissions before changes.
 - lib/circles.ts serializes updates to a circle and archives accepted rules and funder activity. lib/rules.ts calculates the reserve floor and payout status.
+- lib/koios.mjs is the single Cardano Preprod chain-data module (Koios, no API key; Blockfrost is not used). Failed or empty lookups throw instead of returning empty data.
 - lib/cardano-wallet.ts verifies Cardano CIP-30 data signatures on single-use messages tied to the registered payment credential.
 - lib/receipts.ts issues time-limited demo share links that disclose only the status. Links can be revoked by the member who created them.
 - contracts/cardano and contracts/midnight contain separately compiled testnet modules.

@@ -10,11 +10,13 @@ Use the destination's Cardano Preprod tooling to apply a consumed seed output re
 
 Build funding, deposit and settlement transactions from the latest marker UTxO. Include the relevant payment-key witness. The finite validity range may span at most five minutes. Use the upper validity bound for a new round's opening time. To mark an on-time deposit, put the entire validity range at or before the due time. Start a late deposit strictly after the due time. Split a signing attempt that would straddle the deadline into a new validity window. Submit settlement after grace. The final transaction burns the marker and releases unused reserve and the bond to their funder.
 
-Set ORBIT_CARDANO_POLICY to the **parameterized deployed policy** and ORBIT_BLOCKFROST_PREPROD_KEY to your Preprod API key. After six confirmations the issuer can check a settlement.
+Set ORBIT_CARDANO_POLICY to the **parameterized deployed policy**. No API key is needed: the checker reads Cardano Preprod through the public **Koios** API (lib/koios.mjs). Blockfrost is not used because it is shutting down (its Preprod service ends 30 Dec 2026). After six confirmations the issuer can check a settlement.
 
     node scripts/preprod-check.mjs SETTLEMENT_TX MEMBER_PAYMENT_ADDRESS SLOT_1_TO_10
 
-Look up the member address from the authenticated account's signature-verified wallet link. The checker pins the Preprod provider, verifies the marker transition and checks the exact payment credential and on-time flag in the spent datum. A later slot, reserve draw or late contribution does not produce an eligible result.
+Look up the member address from the authenticated account's signature-verified wallet link. The checker pins the Koios Preprod provider, verifies the marker transition and checks the exact payment credential and on-time flag in the spent datum. A later slot, reserve draw or late contribution does not produce an eligible result.
+
+The Koios module never turns a failure into an empty answer. An unknown transaction hash, an HTTP error or an unreachable network all stop the checker with a clear message (exit code 1). If Koios sends an inline datum only as JSON, the module fetches its exact bytes by datum hash and checks that they hash to the on-chain value. On networks with a slow or broken IPv6 route, Node's default 250 ms connection attempt is too short, so the module allows 5 s per attempt. Set ORBIT_KOIOS_URL to use another Koios-compatible endpoint.
 
 ## Midnight receipts
 

@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { Address, PlutusData } from "@emurgo/cardano-serialization-lib-nodejs";
+import { fetchTransaction, tipHeight } from "../lib/koios.mjs";
 
-const endpoint = "https://cardano-preprod.blockfrost.io/api/v0";
 const marker = "4f52424954";
 const isHex = (value, n) => typeof value === "string" && value.length === n && /^[0-9a-f]+$/.test(value);
 
@@ -54,29 +54,19 @@ export function eligibleSettlement(tx, { policy, memberAddress, slot }) {
   return { round: state.round, eligible: state.keys[slot - 1] === credential && state.payments[slot - 1] === 1 };
 }
 
-async function lookup(path, key) {
-  const response = await fetch(endpoint + path, {
-    headers: { project_id: key }, redirect: "error", signal: AbortSignal.timeout(10_000),
-  });
-  if (!response.ok) throw new Error("Cardano Preprod lookup returned HTTP " + response.status + ".");
-  return response.json();
-}
-
 async function main() {
   if (existsSync(".env.local")) process.loadEnvFile(".env.local");
   const [hash, address, slot] = process.argv.slice(2);
   const policy = process.env.ORBIT_CARDANO_POLICY;
-  const key = process.env.ORBIT_BLOCKFROST_PREPROD_KEY;
-  if (!key?.startsWith("preprod") || !isHex(policy, 56) || !isHex(hash, 64) || !address || !slot) {
-    throw new Error("Set the Preprod API key and deployed Orbit policy in .env.local. Pass the settlement transaction, registered member address and payout slot.");
+  if (!isHex(policy, 56) || !isHex(hash, 64) || !address || !slot) {
+    throw new Error("Set the deployed Orbit policy (ORBIT_CARDANO_POLICY) in .env.local. Pass the settlement transaction, registered member address and payout slot.");
   }
-  const [info, tip, utxos] = await Promise.all([
-    lookup("/txs/" + hash, key), lookup("/blocks/latest", key), lookup("/txs/" + hash + "/utxos", key),
-  ]);
-  if (!Number.isSafeInteger(info.block_height) || !Number.isSafeInteger(tip.height) || tip.height - info.block_height + 1 < 6) {
+  // Chain data comes from Koios Preprod (no API key), via lib/koios.mjs.
+  const [tx, tip] = await Promise.all([fetchTransaction(hash), tipHeight()]);
+  if (!Number.isSafeInteger(tx.blockHeight) || tip - tx.blockHeight + 1 < 6) {
     throw new Error("Wait for six Cardano Preprod confirmations before checking this contribution.");
   }
-  const result = eligibleSettlement(utxos, { policy, memberAddress: address, slot: Number(slot) });
+  const result = eligibleSettlement(tx, { policy, memberAddress: address, slot: Number(slot) });
   console.log(JSON.stringify(result));
   if (!result.eligible) process.exitCode = 2;
 }

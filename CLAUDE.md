@@ -42,7 +42,7 @@ What the base project contains (see `README.md`, `docs/architecture.md`, `docs/t
 **Wallet and provider rules (still apply):**
 - **No Lace anywhere.** Lace is unreliable on Janupa's laptop (Send never calculates a fee). Cardano browser wallet = **Eternl** (CIP-30, `window.cardano.eternl`). Midnight runs headless from Node scripts with the local proof server.
 - **No Blockfrost** (shutting down; Preprod ends 30 Dec 2026). Use **Koios Preprod** (`https://preprod.koios.rest/api/v1`, no API key). Keep the chain provider in one module and import it everywhere.
-- **Known gap at import time (14 Dec):** the teammate's code still refers to Lace (`components/wallet-checks.tsx`, `app/guide/page.tsx`, `app/privacy/page.tsx`, `contracts/midnight/sdk.mjs`, `README.md`) and Blockfrost (`scripts/preprod-check.mjs`, `.env.example`, `docs/testnet.md`). Switch these to Eternl / Koios before the feature freeze if time allows; otherwise document it honestly.
+- **Known gap at import time (14 Dec):** the teammate's code still refers to Lace (`components/wallet-checks.tsx`, `app/guide/page.tsx`, `app/privacy/page.tsx`, `contracts/midnight/sdk.mjs`, `README.md`). Switch these to Eternl before the feature freeze if time allows; otherwise document it honestly. (Blockfrost was replaced by Koios on 14 Dec: see the progress log.)
 
 Contributions use test ADA, presented as a stand-in for LKR. We do NOT create a cryptocurrency or speculative token.
 
@@ -92,7 +92,9 @@ Never commit: `.env*` (except `.env.example`), `.orbit/` (local DB, auth secret,
 
 ## 8. Progress log
 
-**Last updated: 14 Dec 2026, ~03:40**
+**Last updated: 14 Dec 2026**
 
 - Official repo was empty; initial submission = teammate's project at the repo root plus this CLAUDE.md, with a stricter `.gitignore` (keys, wallet files, local AI-skill folders).
-- Open: replace Lace with Eternl and Blockfrost with Koios in the teammate's code (see section 3).
+- Checked 14 Dec: `npm ci`, `npm test`, `npm run typecheck`, `npm run build`, `aiken check` (4 tests), `aiken build` all pass; `npm start` serves http://127.0.0.1:3000.
+- Done 14 Dec: Blockfrost removed. `lib/koios.mjs` is the one Cardano chain-data module (Koios Preprod, no API key, never swallows errors, 5 s connection-attempt fix, datum bytes via `datum_info` when Koios sends JSON only). `scripts/preprod-check.mjs` uses it; tests cover the Koios shape and every failure path; checked against real Preprod transactions.
+- Open: replace Lace with Eternl in the teammate's code (see section 3).
