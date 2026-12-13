@@ -1,0 +1,79 @@
+{
+  "manifest-version": "1",
+  "compiler-version": "0.36.1",
+  "compiler-commit": "7fa3a117c5e7efe9d2c51da04263e5f0b3509144",
+  "language-version": "0.28.0",
+  "runtime-version": "0.21.0",
+  "compiler": {
+    "type": "directory",
+    "contract-info.json": {
+      "type": "file",
+      "size": 3352,
+      "hash": "e7bf0ca60df85674ab520755a0c99757a443196b35c3f9ab89a6e30a690e6e3d"
+    }
+  },
+  "contract": {
+    "type": "directory",
+    "index.d.ts": {
+      "type": "file",
+      "size": 3449,
+      "hash": "119b6b17f6cab3c0c7cb6338249d70e1f717f9b054626b5b78cc2d75090b6817"
+    },
+    "index.js": {
+      "type": "file",
+      "size": 66512,
+      "hash": "304f630026b3a36bdced32db713f3464ea85ab2d58c76e0b9bd96e998db58ae1"
+    },
+    "index.js.map": {
+      "type": "file",
+      "size": 2196,
+      "hash": "6a8fc5e4f20ad500d8bb2b1eab04473fa81516124eb5f24d55d295fbb6af4f07"
+    }
+  },
+  "zkir": {
+    "type": "directory",
+    "proveOnTime.bzkir": {
+      "type": "file",
+      "size": 3816,
+      "hash": "44d7ff1e3d6154eda49aa76934e4baf452ee19aceb4d29b628b6a546a361c941"
+    },
+    "proveOnTime.zkir": {
+      "type": "file",
+      "size": 12865,
+      "hash": "98915aab5d38f5e215ddf5627ad74ba040622c3069c1f6f8ba30c879580466e3"
+    },
+    "registerReceipt.bzkir": {
+      "type": "file",
+      "size": 1181,
+      "hash": "a0b392010c7aa68a264ab98b1741a47e40512434f7895e81141b1342cb955f12"
+    },
+    "registerReceipt.zkir": {
+      "type": "file",
+      "size": 4278,
+      "hash": "9cc854c78f88819ed54a8910c68c24917464fd4504be5acc64dbc43df8c1a9b8"
+    }
+  },
+  "keys": {
+    "type": "directory",
+    "proveOnTime.prover": {
+      "type": "file",
+      "size": 11280376,
+      "hash": "8bc828fad30ea5799ecf2258346b94dbe034d62d441690d7d252f0ff5b2c1d53"
+    },
+    "proveOnTime.verifier": {
+      "type": "file",
+      "size": 2121,
+      "hash": "9ea4d6ac291af1edf799fb6ba0824d5052b307c402bbdeefbee0609730df700b"
+    },
+    "registerReceipt.prover": {
+      "type": "file",
+      "size": 11277741,
+      "hash": "071ff73d2d1dcc38028b2fc5ab0a9df3cf3f939e1f047e1596a91e06ed60cf8b"
+    },
+    "registerReceipt.verifier": {
+      "type": "file",
+      "size": 2121,
+      "hash": "22dacbd575f5940877040f350616dca02f9b89f55ff6c15f7f8a6a5e3327380a"
+    }
+  }
+}

@@ -1,0 +1,37 @@
+pragma language_version >= 0.28.0;
+import CompactStandardLibrary;
+
+export ledger issuerKeyHash: Bytes<32>;
+export ledger receipts: HistoricMerkleTree<16, Bytes<32>>;
+export ledger issued: Set<Bytes<32>>;
+export ledger verified: Set<Bytes<32>>;
+
+witness issuerKey(): Bytes<32>;
+witness holderKey(): Bytes<32>;
+witness holderPath(): MerkleTreePath<16, Bytes<32>>;
+
+constructor(authorizedIssuer: Bytes<32>) {
+  issuerKeyHash = disclose(authorizedIssuer);
+}
+
+// The issuer publishes a one-time commitment only after checking the settled
+// Cardano contribution and its registered member. The wallet signs the call.
+export circuit registerReceipt(commitment: Bytes<32>): [] {
+  assert(persistentHash<Bytes<32>>(issuerKey()) == issuerKeyHash, "Issuer required");
+  const entry = disclose(commitment);
+  assert(!issued.member(entry), "Receipt already issued");
+  issued.insert(entry);
+  receipts.insert(entry);
+}
+
+// The leaf and Merkle path stay private. The caller discloses a new request
+// value and a historical tree root, which verifies membership in the tree.
+export circuit proveOnTime(request: Bytes<32>): [] {
+  const path = holderPath();
+  const entry = persistentHash<Bytes<32>>(holderKey());
+  assert(path.leaf == entry, "Receipt belongs to a different holder");
+  assert(receipts.checkRoot(disclose(merkleTreePathRoot<16, Bytes<32>>(path))), "Receipt was not issued");
+  const requestId = disclose(request);
+  assert(!verified.member(requestId), "Request was already verified");
+  verified.insert(requestId);
+}

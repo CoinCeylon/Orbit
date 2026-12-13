@@ -1,0 +1,13 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:07.000
+Ten members contribute 5 test ADA each. A full pot is 50 test ADA.
+
+00:00:07.000 --> 00:00:14.000
+A member waiting for their pot misses a payment. The round pauses and deposits stay locked.
+
+00:00:14.000 --> 00:00:21.000
+A prior recipient misses a payment. The funded reserve can cover it if enough remains for future rounds.
+
+00:00:21.000 --> 00:00:28.000
+A member with an eligible on-time contribution can choose to share a receipt.

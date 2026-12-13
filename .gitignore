@@ -1,0 +1,30 @@
+node_modules/
+.next/
+.orbit/
+.env*
+!.env.example
+next-env.d.ts
+*.tsbuildinfo
+contracts/cardano/build/
+
+# Secrets, keys and wallets (never commit)
+.env
+*.skey
+*.vkey
+*.key
+*.pem
+*.mnemonic
+*seed*.txt
+*mnemonic*.txt
+/wallets/
+/keys/
+
+# Local AI tooling
+.agents/
+.claude/
+skills-lock.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log

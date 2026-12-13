@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_DB: orbit
+      POSTGRES_USER: orbit
+      POSTGRES_PASSWORD: orbit_local
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - orbit_postgres:/var/lib/postgresql/data
+  proof-server:
+    image: midnightntwrk/proof-server:9.0.2
+    profiles: ["midnight"]
+    ports:
+      - "127.0.0.1:6300:6300"
+volumes:
+  orbit_postgres:
