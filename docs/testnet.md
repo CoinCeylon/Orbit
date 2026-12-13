@@ -4,6 +4,8 @@ Use Cardano **Preprod** and Midnight **Preview**. The website's practice ledger 
 
 ## Cardano escrow
 
+A real deployment and full 10-round circle on Preprod, driven by the scripts in `onchain/`, is recorded in [testnet-evidence.md](testnet-evidence.md).
+
 The compiled blueprint is contracts/cardano/plutus.json. To regenerate it with Aiken v1.1.24, run aiken check and aiken build inside contracts/cardano.
 
 Use the destination's Cardano Preprod tooling to apply a consumed seed output reference as the validator parameter. The resulting script hash is the deployed policy ID. Mint one ORBIT marker and lock it with an inline State datum at the same validator address. Start with ten distinct payment key hashes, all ten signers, the accepted agreement fingerprint, the funder and the agreed timing windows. The token sits in the one continuing state output. The opening datum carries the funder's refundable minimum-UTxO bond and any separately locked reserve.

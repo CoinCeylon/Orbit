@@ -38,6 +38,8 @@ If your local test address has already been verified as a member, use a fresh te
 | contracts/midnight/ | Compact source, private witness functions, compiled JavaScript and proving and verification keys. |
 | scripts/preprod-check.mjs | Read-only checker for an eligible on-time contribution in an Orbit escrow settlement on Cardano Preprod. |
 | lib/koios.mjs | The one module that reads Cardano Preprod chain data, through the public Koios API (no API key). |
+| onchain/ | Headless Node scripts (Mesh SDK + Koios, no browser wallet) that deploy the Cardano contract on Preprod and run a full 10-round circle. See onchain/README.md. |
+| docs/testnet-evidence.md | Every transaction of the real Preprod circle, with explorer links, and the eligibility checker's results on its settlements. |
 | docs/testnet.md | Deployment inputs and how Cardano eligibility becomes a Midnight claim. |
 
 The practice website uses simulated deposits, payouts and receipt links. Wallet linking and network connection use the browser extension. The included contracts compile locally, but the package has no deployed contract addresses or live ceremony configured.
