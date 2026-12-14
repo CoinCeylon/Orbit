@@ -23,7 +23,7 @@ export default async function Page() {
       <Link className="button secondary" href="/dashboard">Open the practice dashboard</Link>
     </div>
     <details className="panel prose"><summary>Frequently asked questions</summary>
-      <h3>Which wallet does Orbit use?</h3><p>Use Lace with Cardano Preprod and Midnight Preview for the connection checks.</p>
+      <h3>Which wallet does Orbit use?</h3><p>Any CIP-30 Cardano wallet set to Preprod; Orbit is tested with Eternl. A Midnight wallet is optional: proofs are checked on Midnight Preview without one.</p>
       <h3>Where does the reserve come from?</h3><p>The person agreed as funder locks their own reserve. Unused reserve goes back to that funder at the final payout.</p>
       <h3>Are practice amounts real?</h3><p>Practice circle entries are stored in the local app as simulated amounts.</p>
     </details>

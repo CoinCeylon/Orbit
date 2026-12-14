@@ -16,7 +16,7 @@ function addressDetails(hex: string) {
     if (address.network_id() !== 0 || !credential) throw new Error("Expected a testnet key address");
     return { address, credential: credential.to_hex() };
   } catch {
-    throw new OrbitError("Use a Cardano testnet payment address controlled by Lace.");
+    throw new OrbitError("Use a Cardano testnet payment address controlled by your Cardano wallet.");
   }
 }
 
@@ -67,7 +67,7 @@ export async function linkCardano(user: string, challengeId: string, signature: 
       "SELECT * FROM wallet_challenge WHERE id=$1 AND user_id=$2 AND expires_at>now() AND consumed_at IS NULL FOR UPDATE",
       [challengeId, user],
     );
-    if (!challenge || !validateWalletSignature(challenge, signature, key)) throw new OrbitError("The Lace signature did not match this account’s current wallet request.");
+    if (!challenge || !validateWalletSignature(challenge, signature, key)) throw new OrbitError("The wallet signature did not match this account’s current wallet request.");
     const { address } = addressDetails(challenge.address);
     const addr = address.to_bech32();
     const [existing] = await sql<{ user_id: string }>("SELECT user_id FROM wallet_link WHERE cardano_address=$1", [addr]);

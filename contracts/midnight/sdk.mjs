@@ -11,11 +11,11 @@ export const orbitReceiptContract = CompiledContract.make("OrbitReceipt", Contra
 async function assertPreview(connection) {
   const state = await connection.getConnectionStatus();
   if (state.status !== "connected" || state.networkId !== "preview") {
-    throw new Error("Connect Lace to Midnight Preview before invoking Orbit.");
+    throw new Error("Connect a Midnight wallet to Preview before invoking Orbit.");
   }
 }
 
-// Use provider objects built for the authenticated Lace Preview connection.
+// Use provider objects built for the authenticated Midnight wallet Preview connection.
 // A caller controls its own fee approval and its encrypted private state.
 export async function deployOrbitReceipt(connection, providers, issuerKey) {
   await assertPreview(connection);

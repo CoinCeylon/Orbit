@@ -19,7 +19,7 @@ Open http://127.0.0.1:3000. Keep the command window open. The first command inst
 4. In **A round is waiting**, simulate Member 09's contribution and settle round nine. In **The reserve covers a miss**, settle and check the remaining 45 tADA reserve. In **The reserve needs a top-up**, add 5 tADA before settlement.
 5. In **Receipts**, share a link for a settled on-time payment, verify it in a separate tab, and revoke it when finished.
 
-On **Wallets**, use the Lace extension to link your Cardano payment credential with a signed one-time message and connect to Midnight Preview. Check Cardano Preprod directly in Lace since CIP-30 reports one common testnet network ID.
+On **Wallets**, pick any CIP-30 Cardano wallet the browser offers (Orbit is tested with **Eternl**) and link your Cardano payment credential with a signed one-time message. Set the wallet to Cardano Preprod: CIP-30 reports one common network ID for all testnets, so Preprod is checked in the wallet itself. Connecting a Midnight wallet is **optional**: the live verifier at `/verify/midnight` reads the deployed receipt contract on the server, without any wallet.
 
 ## Admin setup
 
