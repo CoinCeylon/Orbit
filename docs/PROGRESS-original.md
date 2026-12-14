@@ -15,3 +15,4 @@ Times are Sri Lanka time (UTC+5:30).
 - 08:57 10-member run: Midnight registerReceipt 31f20eb1… + proveOnTime 104d4493… (verified false -> true) for B's on-time round-0 payment (checker: eligible).
 - 09:02 10-member run: rounds 0-1 settled (31 txs)
 - 09:20 10-member run: rounds 0-3 settled (49 txs)
+- 09:39 10-member run: rounds 0-5 settled (71 txs)
