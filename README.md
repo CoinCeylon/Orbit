@@ -69,6 +69,20 @@ Built on **Cardano** (escrow and circle rules) and **Midnight** (private, zero-k
 - **Proven demand:** digital savings-circle apps already serve millions of users elsewhere, and lending-circle programmes have shown that circle payments can build credit. Orbit combines both, without a middleman and with privacy.
 - **Regulation:** production use would run on an LKR stablecoin or a licensed payment partner, never a speculative token.
 
+## What is live, what is practice, what is roadmap
+
+| Part | Status at submission |
+|---|---|
+| Cardano circle contract | **Live on Preprod.** A full 10-member circle was run from headless scripts ([onchain/](onchain/README.md)); evidence in [docs/testnet-evidence.md](docs/testnet-evidence.md). |
+| Cardano → Midnight eligibility check | **Live, run from the command line** (`scripts/preprod-check.mjs`, Koios Preprod). Checked on real transactions: an on-time payment is eligible; late and reserve-covered payments are not. |
+| Midnight receipt contract | **Live on Preview.** Deploy, `registerReceipt` and `proveOnTime` ran from headless Node scripts with a local proof server. |
+| `/verify/midnight` page | **Live, read-only.** It reads the result of a proof from the Preview contract. It does not yet issue its own expiring challenge. |
+| Website circles, payments and receipt share links | **Practice mode.** Simulated ledger, clearly labelled; the website sends no real transactions. |
+| Hosting | **Runs locally** (`npm start`, http://127.0.0.1:3000). There is no public hosted site yet. |
+| Roadmap | Public HTTPS hosting with managed PostgreSQL and real email delivery; verifier challenges tied to a session that expire and can be used once; issuance records that make a retry unable to issue a second receipt; issuing receipts from the website instead of scripts. |
+
+The issuer (attester) is the trusted link between the chains: it checks the Cardano settlement off-chain before registering a Midnight commitment. A trustless bridge is on the roadmap.
+
 ## Known limitation and next version
 
 In this testnet version, if a member who has **not yet** received the pot never pays, settlement waits for them: the circle stays paused and its funds stay locked. Their own earlier contributions are locked too, which discourages it, but a determined non-payer could freeze the circle.
