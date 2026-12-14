@@ -32,3 +32,6 @@ Thumbs.db
 # Midnight local private state (encrypted, per wallet)
 .midnight-private-state*/
 midnight-level-db/
+
+# Written by Next.js on first run (notes for AI coding tools)
+AGENTS.md
