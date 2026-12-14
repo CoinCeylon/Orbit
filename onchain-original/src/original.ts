@@ -304,7 +304,8 @@ export async function contributionWindow(d: Circle, late: boolean): Promise<Wind
     if (tip < openedSlot) return null;
     const lowerSlot = Math.max(openedSlot, tip - 30);
     const upperSlot = Math.min(dueSlot, now + 150);
-    if (upperSlot < now + 90) return null; // too close to the deadline to land on time (blocks ~20 s, Koios lag)
+    // Too close to the deadline to land on time (blocks ~20 s). 10-member run: 45 s, so fewer payers sit idle waiting for the late window.
+    if (upperSlot < now + (process.env.ORBIT_RUN === "10" ? 45 : 90)) return null;
     return { lowerSlot, upperSlot };
   }
   if (tip <= dueSlot) return null;

@@ -44,3 +44,4 @@ Choices made while building the `original` branch. Each has a one-line reason. W
 36. Separate files (circle-10.json, evidence-10.json, docs/testnet-evidence-original-10.md, contracts/midnight/evidence-original-10.json, new holder key ORBIT_ORIGINAL10_HOLDER_KEY): the 4-member evidence is never touched.
 37. The run commits and pushes itself after every two rounds and stops at 09:58 Colombo, marking the evidence partial.
 38. Eligibility: B r0 and C r4 (on time, eligible), J r1 (missed), A r4 (defaulted). Midnight receipt for B's r0 payment.
+39. Round 0 took 11 min: payments confirm every 50-80 s (Preprod blocks plus a stuck Koios server), so G-J paid late. The on-time margin drops to 45 s for any restart; the running process is not killed mid-transaction, to keep every tx in the evidence. Expect about 7 of 10 rounds before the 09:58 stop.

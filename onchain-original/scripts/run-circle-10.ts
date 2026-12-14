@@ -170,7 +170,7 @@ for (;;) {
     const i = toPay[0]!;
     const late = (LATE[r] ?? []).includes(i);
     let w = await contributionWindow(d, late);
-    if (!w && !late && Date.now() > deadline(d) - 90_000) {
+    if (!w && !late && Date.now() > deadline(d) - 45_000) {
       log(`  ${members[i]!.name}: on-time window closed; paying late instead`);
       w = await contributionWindow(d, true);
     }

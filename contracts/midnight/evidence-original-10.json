@@ -1,0 +1,30 @@
+{
+  "network": "Midnight Preview",
+  "contractAddress": "dad3a0f820eff0ecbde09b8de1ca250785059985d2cb2ca90dce9b7081ea1b19",
+  "steps": [
+    {
+      "step": "registerReceipt",
+      "txId": "00bdf851cbcc26799214c876da2d7a7f1fa0f6be46cae97c63dbc16e4c7f5f1bdd",
+      "txHash": "31f20eb1db4489af9b5b50a7e884d910fce000f9b04400bc0eb281cc0633bf1f",
+      "blockHeight": 532983,
+      "at": "2026-12-14T03:26:39.582Z",
+      "detail": "Issuer checked Original settlement 5caa5978f0e0016fc1cbf9d5f948d391f3ed7bcf41d8d42da4f19f15100dd41b (slot 2) with preprod-check-original.mjs: {\"round\":0,\"eligible\":true,\"reason\":\"paid on time, not defaulted\"}. Then published one commitment = hash(new holder key).",
+      "cardanoSettlement": "5caa5978f0e0016fc1cbf9d5f948d391f3ed7bcf41d8d42da4f19f15100dd41b",
+      "slot": 2,
+      "checker": "{\"round\":0,\"eligible\":true,\"reason\":\"paid on time, not defaulted\"}",
+      "commitment": "8a3f11c7324405c51e868780ca822d4339f61615b40a9326a36c587bf807ccac"
+    },
+    {
+      "step": "proveOnTime",
+      "txId": "00041ffaa74e835642960f70f52611dcd12a812fe4d8043172caa52ee5cbf2fe27",
+      "txHash": "104d44930251aac42dea48fdc06c5b47117b400d962d7f16fcd9466d64c3d94a",
+      "blockHeight": 532987,
+      "at": "2026-12-14T03:27:02.642Z",
+      "detail": "The Original member proved in zero knowledge that they hold an issued receipt, for fresh request 9d085aee7293c6360041ef53e6ba4d5b9122427e452698e8753d569ff6a60e08 (verified false -> true). Check it at /verify/midnight?request=9d085aee7293c6360041ef53e6ba4d5b9122427e452698e8753d569ff6a60e08.",
+      "request": "9d085aee7293c6360041ef53e6ba4d5b9122427e452698e8753d569ff6a60e08",
+      "verifiedBefore": false,
+      "verifiedAfter": true
+    }
+  ],
+  "policy": "bac252a51b98e4e6106752118036de8224e2205b6d15355fdb927a89"
+}
