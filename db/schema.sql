@@ -106,7 +106,7 @@ CREATE TABLE IF NOT EXISTS member (
 CREATE INDEX IF NOT EXISTS member_user ON member(user_id);
 CREATE TABLE IF NOT EXISTS invite (
   circle_id text NOT NULL REFERENCES circle(id),
-  slot integer NOT NULL CHECK (slot BETWEEN 2 AND 10),
+  slot integer NOT NULL CONSTRAINT invite_slot_range CHECK (slot BETWEEN 1 AND 10),
   token_digest text NOT NULL UNIQUE,
   expires_at timestamptz NOT NULL,
   redeemed_at timestamptz,
@@ -145,7 +145,7 @@ CREATE TABLE IF NOT EXISTS payout (
   circle_id text NOT NULL,
   round_number integer NOT NULL,
   recipient integer NOT NULL,
-  amount integer NOT NULL CHECK (amount = 50),
+  amount integer NOT NULL CONSTRAINT payout_amount_range CHECK (amount BETWEEN 0 AND 50),
   settled_at timestamptz NOT NULL,
   PRIMARY KEY (circle_id, round_number),
   FOREIGN KEY (circle_id, recipient) REFERENCES member(circle_id, slot),
@@ -195,3 +195,16 @@ CREATE TABLE IF NOT EXISTS wallet_challenge (
   expires_at timestamptz NOT NULL,
   consumed_at timestamptz
 );
+
+-- Orbit Original practice rules: every member's deposit, debt and default
+-- status, and the circle's recorded shortfall. Idempotent, so databases made
+-- by an earlier version are upgraded in place.
+ALTER TABLE member ADD COLUMN IF NOT EXISTS deposit integer NOT NULL DEFAULT 5 CHECK (deposit BETWEEN 0 AND 5);
+ALTER TABLE member ADD COLUMN IF NOT EXISTS debt integer NOT NULL DEFAULT 0 CHECK (debt >= 0);
+ALTER TABLE member ADD COLUMN IF NOT EXISTS missed integer NOT NULL DEFAULT 0 CHECK (missed >= 0);
+ALTER TABLE member ADD COLUMN IF NOT EXISTS defaulted boolean NOT NULL DEFAULT false;
+ALTER TABLE circle ADD COLUMN IF NOT EXISTS shortfall integer NOT NULL DEFAULT 0 CHECK (shortfall >= 0);
+-- Payouts are no longer always 50 tADA (fee, debt deduction, reduced pot).
+ALTER TABLE payout DROP CONSTRAINT IF EXISTS payout_amount_check;
+-- The organiser may now sit in any slot, so slot 1 can be invited too.
+ALTER TABLE invite DROP CONSTRAINT IF EXISTS invite_slot_check;

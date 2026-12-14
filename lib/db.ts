@@ -16,8 +16,8 @@ const initialTerms = {
   body: [
     "Orbit is a UniHack testnet project. Use fictional member details and test wallets.",
     "A circle fixes ten member slots, a contribution of 5 test ADA per round, and a payout order. A 50 test ADA pot goes to the scheduled member when the round can settle.",
-    "Every member contributes after receiving a payout. The reserve funder agrees to fund cover for missed payments by earlier recipients. Late, missing and reserve-covered payments are ineligible for an on-time receipt.",
-    "A paused round holds existing contributions. The next round opens after settlement. Unused reserve releases to its funder after the final settlement.",
+    "Every member locks a 5 test ADA deposit and keeps paying after receiving a payout. A missed payment is covered by the member's own deposit, then by the organiser's protection pool. A miss before your turn becomes a debt taken from your own payout; a miss after your turn marks you as defaulted. Late, missed and covered payments, and payments by defaulted members, are ineligible for an on-time receipt.",
+    "No round pauses: after the grace period any member can settle it. If deposits and the pool cannot cover a miss, the recipient receives a reduced pot. At the end, remaining deposits return to their members and the pool to the organiser.",
     "Circle members see aliases. Cardano testnet transaction data is public. Members decide whether to share a private payment claim. Use the dispute page to record an issue with a circle.",
   ].join("\n\n"),
 };

@@ -74,9 +74,11 @@ function render(e: Evidence): string {
       "The read-only checker fetches a real settlement transaction from Koios Preprod, decodes the Original datum it spent, and reports whether a member's payment that round is eligible for a Midnight receipt: **only an on-time payment by a member who is not defaulted** is eligible.", "");
     for (const c of e.checks) L.push(`### ${c.ok ? "✅" : "❌"} ${c.title}`, "", "```", `$ ${c.command}`, c.output.trim(), `(exit code ${c.exitCode})`, "```", "", `Expected: ${c.expected}`, "");
   }
+  const mPath = join(HERE, "../../contracts/midnight/evidence-original.json");
+  if (existsSync(mPath)) e = { ...e, midnight: JSON.parse(readFileSync(mPath, "utf8")) };
   if (e.midnight) {
     L.push("## Midnight Preview: receipt for an eligible Original payment", "",
-      `Registered on the already-deployed receipt contract \`${e.midnight.contractAddress}\` (the one on \`main\`).`, "",
+      `Registered on the already-deployed receipt contract \`${e.midnight.contractAddress}\` (the same contract \`main\` uses; not changed or redeployed), by \`contracts/midnight/scripts/register-original.mjs\` with a headless wallet and the local proof server. The issuer first ran the Original checker on the real round-0 settlement. Each hash can be looked up on the Midnight Preview indexer.`, "",
       "| Step | What happened | Transaction hash | Block |", "|---|---|---|---|");
     for (const s of e.midnight.steps) L.push(`| ${s.step} | ${s.detail} | \`${s.txHash}\` | ${s.blockHeight ?? ""} |`);
     L.push("");

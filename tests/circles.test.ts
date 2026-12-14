@@ -9,11 +9,11 @@ process.env.ORBIT_DATA_DIR = await mkdtemp(join(tmpdir(), "orbit-circles-"));
 const { database } = await import("../lib/db");
 const {
   acceptTerms, acceptedTerms, activateCircle, circlePage, contribute, createCircle,
-  createInvite, createSample, fundReserve, invitation, joinCircle, openDispute, settleRound,
+  createInvite, createSample, invitation, joinCircle, openDispute, settleRound,
 } = await import("../lib/circles");
 const { createReceipt, verifyDemoReceipt, revokeReceipt } = await import("../lib/receipts");
 const { publishTerms, resolveDispute, readVideoId } = await import("../lib/admin");
-const { inspectRound } = await import("../lib/rules");
+const { inspectRound, qualifies, settleOriginal } = await import("../lib/rules");
 const { query, close } = await database();
 
 before(async () => {
@@ -25,23 +25,26 @@ before(async () => {
 });
 after(close);
 
-test("a missing payout recipient keeps the deposits locked, then a late contribution resumes the circle", async () => {
+test("a member who never pays before their turn: the round still settles and a debt is recorded", async () => {
   const id = await createSample("u1", "waiting");
   const circle = await circlePage(id, "u1");
   assert(circle);
   const current = circle.rounds.find(r => r.number === 9)!;
-  assert.equal(inspectRound(current, circle.payments, circle.circle.reserve).status, "missing");
+  // Member 10 never paid, but after the grace period the round is ready: nothing waits.
+  assert.equal(inspectRound(current, circle.payments).status, "ready");
   assert.equal(circle.payments.length, 9);
   assert.equal(await circlePage(id, "u2"), null);
-  await assert.rejects(settleRound(id, "u1", 9), /cannot settle/);
   await assert.rejects(contribute(id, "u2", 9), /unavailable/);
-  const retry = await Promise.allSettled([contribute(id, "u1", 9), contribute(id, "u1", 9)]);
-  assert.equal(retry.filter(r => r.status === "fulfilled").length, 1);
   await settleRound(id, "u1", 9);
-  assert.equal((await circlePage(id, "u1"))?.circle.current_round, 10);
+  const after = await circlePage(id, "u1");
+  assert.equal(after?.circle.current_round, 10);
+  const m10 = after!.members.find(m => m.slot === 10)!;
+  assert.deepEqual([m10.deposit, m10.debt, m10.missed, m10.defaulted], [0, 5, 1, false]);
+  const [payout] = await query<{ amount: number }>("SELECT amount FROM payout WHERE circle_id=$1 AND round_number=9", [id]);
+  assert.equal(payout.amount, 49); // full pot 50 - 1 fee: the recipient does not lose
+  assert.equal(after?.circle.reserve, 11); // pool 10 + fee 1
   await assert.rejects(settleRound(id, "u1", 9), /no longer/);
-  await assert.rejects(createReceipt("u1", id, 9), /on-time/);
-  const token = await createReceipt("u1", id, 8);
+  const token = await createReceipt("u1", id, 9);
   assert.equal(await verifyDemoReceipt(token), true);
   const [receipt] = await query<{ id: string }>("SELECT id FROM demo_receipt WHERE circle_id=$1", [id]);
   await assert.rejects(revokeReceipt("u2", receipt.id), /unavailable/);
@@ -49,40 +52,93 @@ test("a missing payout recipient keeps the deposits locked, then a late contribu
   assert.equal(await verifyDemoReceipt(token), false);
 });
 
-test("reserve draw is atomic and preserves the required 45 tADA", async () => {
+test("the debt is deducted at the debtor's own turn and refills their deposit", () => {
+  const books = Array.from({ length: 10 }, (_, i) => ({ slot: i + 1, deposit: 5, debt: 0, missed: 0, defaulted: false }));
+  books[9] = { slot: 10, deposit: 0, debt: 5, missed: 1, defaulted: false };
+  const all = new Set(books.map(b => b.slot));
+  const r = settleOriginal(10, all, books, 11);
+  assert.equal(r.payout, 44); // 50 - 1 fee - 5 debt
+  assert.deepEqual(r.books[9], { slot: 10, deposit: 5, debt: 0, missed: 1, defaulted: false });
+});
+
+test("a member who already received and misses: deposit covers it, marked defaulted", async () => {
   const id = await createSample("u2", "covered");
   await settleRound(id, "u2", 9);
-  assert.equal((await circlePage(id, "u2"))?.circle.reserve, 45);
+  const page = await circlePage(id, "u2");
+  const m1 = page!.members.find(m => m.slot === 1)!;
+  assert.deepEqual([m1.deposit, m1.defaulted], [0, true]);
+  assert.equal(page?.circle.reserve, 11); // the pool was not needed; +1 fee
   const [covered] = await query<{ timing: string }>("SELECT timing FROM contribution WHERE circle_id=$1 AND round_number=9 AND slot=1", [id]);
   assert.equal(covered.timing, "covered");
   const [payout] = await query<{ amount: number; recipient: number }>("SELECT amount,recipient FROM payout WHERE circle_id=$1 AND round_number=9", [id]);
-  assert.deepEqual(payout, { amount: 50, recipient: 9 });
+  assert.deepEqual(payout, { amount: 49, recipient: 9 });
 });
 
-test("a funded pot still needs the minimum reserve", async () => {
+test("deposit and pool both used up: reduced pot, shortfall recorded, still settles", async () => {
   const id = await createSample("u3", "short");
-  await assert.rejects(settleRound(id, "u3", 1), /cannot settle/);
-  await assert.rejects(fundReserve(id, "u2", 5), /unavailable/);
-  await fundReserve(id, "u3", 5);
-  await settleRound(id, "u3", 1);
-  assert.equal((await circlePage(id, "u3"))?.circle.reserve, 45);
+  await settleRound(id, "u3", 9);
+  const page = await circlePage(id, "u3");
+  const [payout] = await query<{ amount: number }>("SELECT amount FROM payout WHERE circle_id=$1 AND round_number=9", [id]);
+  assert.equal(payout.amount, 44); // pot 45 - 1 fee
+  assert.equal(page?.circle.shortfall, 5);
+  assert.equal(page?.circle.current_round, 10);
 });
 
-test("invites bind the accepted agreement and only ten accepted slots can activate", async () => {
-  const id = await createCircle("u1", { name: "Test circle", hours: 24, grace: 2, funder: 1 });
+test("the pool covers a miss once the member's deposit is gone", () => {
+  const books = Array.from({ length: 10 }, (_, i) => ({ slot: i + 1, deposit: 5, debt: 0, missed: 0, defaulted: false }));
+  books[0] = { ...books[0], deposit: 0, defaulted: true };
+  const paid = new Set(books.slice(1).map(b => b.slot));
+  const r = settleOriginal(9, paid, books, 10);
+  assert.deepEqual(r.covers, [{ slot: 1, fromDeposit: 0, fromPool: 5, uncovered: 0, turnAhead: false }]);
+  assert.equal(r.pool, 6); // 10 - 5 + 1 fee
+  assert.equal(r.payout, 49);
+});
+
+test("settlement is never blocked: only timing decides, never who paid", () => {
+  const now = new Date();
+  const hour = 3_600_000;
+  const open = { number: 3, due_at: new Date(+now + hour), grace_until: new Date(+now + 2 * hour), settled_at: null };
+  const past = { number: 3, due_at: new Date(+now - 2 * hour), grace_until: new Date(+now - hour), settled_at: null };
+  const nobody: { slot: number; timing: "on_time"; amount: number }[] = [];
+  const everyone = Array.from({ length: 10 }, (_, i) => ({ slot: i + 1, timing: "on_time" as const, amount: 5 }));
+  assert.equal(inspectRound(open, nobody, now).status, "collecting");
+  assert.equal(inspectRound(open, everyone, now).status, "ready");
+  assert.equal(inspectRound(past, nobody, now).status, "ready");
+});
+
+test("only on-time payments by members who are not defaulted qualify", () => {
+  const settled = new Date();
+  assert.equal(qualifies("on_time", settled), true);
+  assert.equal(qualifies("on_time", settled, true), false);
+  assert.equal(qualifies("late", settled), false);
+  assert.equal(qualifies("covered", settled), false);
+  assert.equal(qualifies("on_time", null), false);
+});
+
+test("early payout slots need a verified receipt; invites bind the agreement", async () => {
+  const id = await createCircle("u1", { name: "Test circle", hours: 24, grace: 2 });
+  // u1 has no live receipt (revoked above), so the organiser takes the last slot.
+  let page = await circlePage(id, "u1");
+  assert.equal(page?.member.slot, 10);
   await assert.rejects(activateCircle(id, "u1"), /ten members/);
-  const link = await createInvite(id, "u1", 2);
+  const link = await createInvite(id, "u1", 1);
   const invite = await invitation(link);
   assert(invite);
+  await assert.rejects(joinCircle(link, "u2", invite.agreement_hash, 1), /verified on-time receipt/);
+  // Members 2-6 earn a receipt in a practice circle first.
+  for (let i = 2; i <= 6; i++) {
+    const sample = await createSample("u" + i, "covered");
+    await createReceipt("u" + i, sample, 8);
+  }
   await assert.rejects(joinCircle(link, "u2", "wrong", 1), /agreement/);
   await joinCircle(link, "u2", invite.agreement_hash, 1);
   await assert.rejects(joinCircle(link, "u3", invite.agreement_hash, 1), /expired or was used/);
-  for (let slot = 3; slot <= 10; slot++) {
+  for (let slot = 2; slot <= 9; slot++) {
     const token = await createInvite(id, "u1", slot);
-    await joinCircle(token, "u" + slot, invite.agreement_hash, 1);
+    await joinCircle(token, "u" + (slot + 1), invite.agreement_hash, 1);
   }
   await activateCircle(id, "u1");
-  const page = await circlePage(id, "u2");
+  page = await circlePage(id, "u2");
   assert.equal(page?.circle.state, "active");
   assert.equal(page?.members.length, 10);
   assert.equal(Object.hasOwn(page!.members[0], "user_id"), false);

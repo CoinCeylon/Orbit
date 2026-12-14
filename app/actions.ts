@@ -52,7 +52,7 @@ export async function createCircleAction(_: ActionState, form: FormData) {
   const result = await perform(async () => {
     const options = fields(z.object({
       name: textField(2, 60), hours: z.coerce.number().int().min(1).max(720),
-      grace: z.coerce.number().int().min(0).max(168), funder: roundField, agreed: z.literal("yes"),
+      grace: z.coerce.number().int().min(0).max(168), agreed: z.literal("yes"),
     }), form);
     location = "/circles/" + await createCircle(user.id, options);
     return success("Circle created.");
@@ -117,7 +117,7 @@ export async function fundAction(_: ActionState, form: FormData) {
   return perform(async () => {
     const { id, amount } = fields(z.object({ id: idField, amount: z.coerce.number().int().min(1).max(10000) }), form);
     await fundReserve(id, user.id, amount);
-    return success("Simulated reserve funded.");
+    return success("Protection pool topped up.");
   }, "/circles/[id]");
 }
 

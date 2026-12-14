@@ -32,7 +32,7 @@ export default async function Page() {
     <section className="panel section-block" id="circles">
       <h2>Recent practice circles</h2>
       {!view.circles.length ? <p className="subtle">No circles yet.</p> :
-        <div className="table-scroll"><table><thead><tr><th>Circle</th><th>State</th><th>Round</th><th>Pot recorded</th><th>Reserve</th></tr></thead><tbody>
+        <div className="table-scroll"><table><thead><tr><th>Circle</th><th>State</th><th>Round</th><th>Pot recorded</th><th>Pool</th></tr></thead><tbody>
           {view.circles.map(c => <tr key={c.id}><td>{c.name}</td><td>{c.state}</td><td>{c.current_round}</td><td>{c.collected} tADA</td><td>{c.reserve} tADA</td></tr>)}
         </tbody></table></div>}
     </section>

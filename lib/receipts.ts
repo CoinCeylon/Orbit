@@ -7,7 +7,8 @@ import { OrbitError } from "./circles";
 type Eligible = { circle_id: string; round_number: number; name: string; slot: number };
 type Receipt = { id: string; name: string; round_number: number; expires_at: Date; revoked_at: Date | null };
 
-const eligibleQuery = "SELECT p.circle_id,p.round_number,c.name,p.slot FROM contribution p JOIN member m ON m.circle_id=p.circle_id AND m.slot=p.slot JOIN circle c ON c.id=p.circle_id JOIN round r ON r.circle_id=p.circle_id AND r.number=p.round_number WHERE m.user_id=$1 AND p.timing='on_time' AND r.settled_at IS NOT NULL";
+// Rule 7: only an on-time payment in a settled round, by a member who is not defaulted.
+const eligibleQuery = "SELECT p.circle_id,p.round_number,c.name,p.slot FROM contribution p JOIN member m ON m.circle_id=p.circle_id AND m.slot=p.slot JOIN circle c ON c.id=p.circle_id JOIN round r ON r.circle_id=p.circle_id AND r.number=p.round_number WHERE m.user_id=$1 AND p.timing='on_time' AND r.settled_at IS NOT NULL AND NOT m.defaulted";
 
 export async function receiptsPage(userId: string) {
   const db = await database();
@@ -22,7 +23,7 @@ export async function createReceipt(userId: string, circleId: string, round: num
   const db = await database();
   return db.transaction(async (sql) => {
     const [eligible] = await sql<Eligible>(eligibleQuery + " AND p.circle_id=$2 AND p.round_number=$3", [userId, circleId, round]);
-    if (!eligible) throw new OrbitError("Only your on-time contribution to a settled round can be shared.");
+    if (!eligible) throw new OrbitError("Only your on-time contribution to a settled round can be shared, and only while you are not defaulted.");
     const id = randomUUID();
     const token = randomToken();
     await sql("INSERT INTO demo_receipt(id,token_digest,owner_id,circle_id,round_number,slot,expires_at) VALUES ($1,$2,$3,$4,$5,$6,$7)",

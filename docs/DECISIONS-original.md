@@ -25,3 +25,6 @@ Choices made while building the `original` branch. Each has a one-line reason. W
 | 19 | In the Preprod run, A, defaulted in round 2, pays on time in round 3 | This gives a real "on time but defaulted, so not eligible" case for the Midnight check. |
 | 20 | The organiser submits every settlement and the close | It shows that a non-member (anyone) can settle; the contract does not check who submits. |
 | 21 | Payment window 3 minutes, grace 30 seconds | Within the requested 2-3 minute rounds. |
+22. Practice app rounds the 1% fee up to 1 tADA: the practice ledger stores whole tADA; the contract takes exactly 1%.
+23. Practice organiser takes slot 1 only with a verified receipt, otherwise slot 10: rule 6 enforced by the app, matching the organiser-signed payout order on chain.
+24. Practice schema upgraded with idempotent ALTER TABLE statements: existing local databases keep working.

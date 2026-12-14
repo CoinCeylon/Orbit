@@ -8,9 +8,9 @@ import { sampleAction } from "@/app/actions";
 
 export const metadata = { title: "Your dashboard" };
 const scenarios = [
-  { key: "waiting", title: "A round is waiting", detail: "Member 09 is still waiting for their first pot. Their late contribution can open settlement.", icon: Clock3 },
-  { key: "covered", title: "The reserve covers a miss", detail: "An earlier recipient has missed a payment. The locked reserve can fill the gap.", icon: ShieldCheck },
-  { key: "short", title: "The reserve needs a top-up", detail: "The pot is funded, but the remaining reserve is below the required 45 tADA.", icon: CircleDollarSign },
+  { key: "waiting", title: "Debt before your turn", detail: "Member 10 has not had their turn and never pays round 9. The round still settles: their deposit covers it and the debt comes off their own payout in round 10.", icon: Clock3 },
+  { key: "covered", title: "Default after your turn", detail: "Member 01 already received a pot and stops paying. Their deposit covers the round and they are marked defaulted. Nobody else loses.", icon: ShieldCheck },
+  { key: "short", title: "Deposit and pool used up", detail: "Member 01's deposit is already spent and the pool is empty. The round still settles with a reduced pot and the shortfall is recorded.", icon: CircleDollarSign },
 ] as const;
 
 export default async function Page() {

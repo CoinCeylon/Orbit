@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { database, audit, type Sql } from "./db";
 import { digest, randomToken } from "./config";
-import { DUE, HOUR, MEMBERS, POT, inspectRound, roundWindow, type Payment } from "./rules";
+import { DUE, EARLY_SLOTS, HOUR, MEMBERS, POT, inspectRound, potFee, roundWindow, settleOriginal, type Book, type Payment } from "./rules";
 
 export class OrbitError extends Error {}
 
 export type Circle = {
   id: string; name: string; owner_id: string; state: "draft" | "active" | "closed";
   reserve: number; returned_reserve: number; reserve_funder: number; current_round: number;
-  duration_hours: number; grace_hours: number; sample: boolean; agreement_hash: string;
+  duration_hours: number; grace_hours: number; sample: boolean; agreement_hash: string; shortfall: number;
 };
 export type Member = { user_id: string | null; slot: number; alias: string; accepted_hash: string; terms_version: number };
 export type Round = {
@@ -42,18 +42,20 @@ function termsRequired(accepted: boolean) {
 }
 
 async function insertCircle(sql: Sql, owner: string, options: {
-  name: string; hours: number; grace: number; funder: number; scenario?: "waiting" | "covered" | "short";
+  name: string; hours: number; grace: number; funder: number; scenario?: Scenario;
 }, termsVersion: number) {
   const id = randomUUID();
   const scenario = options.scenario;
   const agreement = JSON.stringify({
     id, size: MEMBERS, contribution: DUE, payout: POT, durationHours: options.hours,
     graceHours: options.grace, funderSlot: options.funder, order: "member-slot",
-    reserveRule: "prior-recipient-and-future-cover-v1",
+    rules: "orbit-original-v1: deposit then pool, debts before your turn, defaults after, reduced pot, never paused",
   });
   const hash = digest(agreement);
-  const firstRound = scenario && scenario !== "short" ? 9 : 1;
-  const reserve = scenario === "short" ? 40 : scenario ? 50 : 0;
+  // Practice scenarios open at round 9 (Member 09 receives).
+  const firstRound = scenario ? 9 : 1;
+  // The organiser's protection pool: 10 tADA (2 x contribution); empty in "short".
+  const reserve = scenario === "short" ? 0 : scenario ? 10 : 0;
   await sql(
     "INSERT INTO circle(id,owner_id,name,state,reserve,reserve_funder,current_round,duration_hours,grace_hours,sample,agreement,agreement_hash) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)",
     [id, owner, options.name, scenario ? "active" : "draft", reserve, options.funder, firstRound,
@@ -61,9 +63,9 @@ async function insertCircle(sql: Sql, owner: string, options: {
   );
 
   if (!scenario) {
-    await addMember(sql, id, 1, owner, hash, termsVersion);
+    await addMember(sql, id, options.funder, owner, hash, termsVersion);
   } else {
-    const ownerSlot = scenario === "short" ? 1 : 9;
+    const ownerSlot = 9;
     for (let slot = 1; slot <= MEMBERS; slot++) {
       await addMember(sql, id, slot, slot === ownerSlot ? owner : null, hash, termsVersion);
     }
@@ -73,7 +75,9 @@ async function insertCircle(sql: Sql, owner: string, options: {
     const starts = Date.now() - firstRound * interval - HOUR;
     for (let n = 1; n <= firstRound; n++) {
       const window = await insertRound(sql, id, n, new Date(starts + (n - 1) * interval), options.hours, options.grace);
-      const missed = n < firstRound ? 0 : scenario === "waiting" ? 9 : scenario === "covered" ? 1 : 0;
+      // Who never pays in the open round: "waiting" = Member 10 (turn still ahead),
+      // "covered" and "short" = Member 01 (already received in round 1).
+      const missed = n < firstRound ? 0 : scenario === "waiting" ? 10 : 1;
       for (let slot = 1; slot <= MEMBERS; slot++) {
         if (slot !== missed) {
           await sql("INSERT INTO contribution VALUES ($1,$2,$3,$4,'on_time',$5)", [id, n, slot, DUE, window.opened]);
@@ -81,31 +85,51 @@ async function insertCircle(sql: Sql, owner: string, options: {
       }
       if (n < firstRound) {
         await sql("UPDATE round SET settled_at=$3 WHERE circle_id=$1 AND number=$2", [id, n, window.graceUntil]);
-        await sql("INSERT INTO payout(circle_id,round_number,recipient,amount,settled_at) VALUES ($1,$2,$2,$3,$4)", [id, n, POT, window.graceUntil]);
+        await sql("INSERT INTO payout(circle_id,round_number,recipient,amount,settled_at) VALUES ($1,$2,$2,$3,$4)", [id, n, POT - potFee(POT), window.graceUntil]);
       }
     }
+    // "short": Member 01 already missed earlier, so their deposit is used up, and the pool is empty.
+    if (scenario === "short") await sql("UPDATE member SET deposit=0,missed=1,defaulted=true WHERE circle_id=$1 AND slot=1", [id]);
   }
   await audit(sql, owner, scenario ? "scenario.created" : "circle.created", id);
   return id;
 }
 
-export async function createCircle(owner: string, options: { name: string; hours: number; grace: number; funder: number }) {
+export type Scenario = "waiting" | "covered" | "short";
+
+/**
+ * Rule 6: payout slots before the halfway point are earned. A member can take
+ * one only with a verified on-time receipt (a live, unrevoked share link for an
+ * on-time payment in a settled round). On Cardano the organiser signs the
+ * payout order; this check is what the organiser's app enforces.
+ */
+export async function hasVerifiedReceipt(sql: Sql, userId: string) {
+  const rows = await sql(
+    "SELECT 1 FROM demo_receipt d JOIN contribution p ON p.circle_id=d.circle_id AND p.round_number=d.round_number AND p.slot=d.slot JOIN round r ON r.circle_id=p.circle_id AND r.number=p.round_number WHERE d.owner_id=$1 AND d.revoked_at IS NULL AND d.expires_at>now() AND p.timing='on_time' AND r.settled_at IS NOT NULL LIMIT 1",
+    [userId],
+  );
+  return rows.length > 0;
+}
+
+export async function createCircle(owner: string, options: { name: string; hours: number; grace: number }) {
   const db = await database();
   return db.transaction(async (sql) => {
     const terms = await acceptedTerms(owner, sql);
     termsRequired(terms.accepted);
-    return insertCircle(sql, owner, options, terms.version);
+    // The organiser takes slot 1 only with a verified receipt; otherwise the last slot.
+    const slot = (await hasVerifiedReceipt(sql, owner)) ? 1 : MEMBERS;
+    return insertCircle(sql, owner, { ...options, funder: slot }, terms.version);
   });
 }
 
-export async function createSample(owner: string, scenario: "waiting" | "covered" | "short") {
+export async function createSample(owner: string, scenario: Scenario) {
   const db = await database();
-  const names = { waiting: "Campus savings circle", covered: "Reserve cover circle", short: "Reserve shortfall circle" };
+  const names = { waiting: "Debt before your turn", covered: "Default after your turn", short: "Deposit and pool used up" };
   return db.transaction(async (sql) => {
     const terms = await acceptedTerms(owner, sql);
     termsRequired(terms.accepted);
     return insertCircle(sql, owner, {
-      name: names[scenario], hours: 24, grace: 2, funder: scenario === "short" ? 1 : 9, scenario,
+      name: names[scenario], hours: 24, grace: 2, funder: 9, scenario,
     }, terms.version);
   });
 }
@@ -140,7 +164,7 @@ export async function createInvite(id: string, userId: string, slot: number) {
   const db = await database();
   return db.transaction(async (sql) => {
     const circle = await lockedCircle(sql, id);
-    if (circle.owner_id !== userId || circle.state !== "draft" || slot < 2 || slot > MEMBERS) {
+    if (circle.owner_id !== userId || circle.state !== "draft" || slot < 1 || slot > MEMBERS) {
       throw new OrbitError("Only the circle organizer can invite a member to an open draft slot.");
     }
     const occupied = await sql("SELECT 1 FROM member WHERE circle_id=$1 AND slot=$2", [id, slot]);
@@ -181,6 +205,9 @@ export async function joinCircle(token: string, userId: string, acceptedHash: st
     termsRequired(currentTerms.accepted);
     if (circle.state !== "draft" || !activeInvite) throw new OrbitError("The invitation has expired or was used.");
     if (acceptedHash !== circle.agreement_hash || termsVersion !== currentTerms.version) throw new OrbitError("Review the current agreement.");
+    if (activeInvite.slot <= EARLY_SLOTS && !(await hasVerifiedReceipt(sql, userId))) {
+      throw new OrbitError("Payout slots 1-" + EARLY_SLOTS + " need a verified on-time receipt. Ask the organiser for a later slot.");
+    }
     const conflict = await sql("SELECT 1 FROM member WHERE circle_id=$1 AND (slot=$2 OR user_id=$3)", [circle.id, activeInvite.slot, userId]);
     if (conflict.length) throw new OrbitError("That slot is occupied or you already belong to this circle.");
     await addMember(sql, circle.id, activeInvite.slot, userId, acceptedHash, termsVersion);
@@ -228,19 +255,26 @@ export async function contribute(id: string, userId: string, n: number) {
   });
 }
 
+/** The organiser tops up the protection pool. */
 export async function fundReserve(id: string, userId: string, amount: number) {
   const db = await database();
   await db.transaction(async (sql) => {
     const circle = await lockedCircle(sql, id);
     const member = await findMember(sql, id, userId);
-    if (circle.state === "closed" || member.slot !== circle.reserve_funder) throw new OrbitError("The agreed funder can add reserve to an open circle.");
-    if (!Number.isInteger(amount) || amount < 1 || circle.reserve + amount > 10000) throw new OrbitError("Enter a whole amount within the reserve limit.");
+    if (circle.state === "closed" || member.slot !== circle.reserve_funder) throw new OrbitError("The organiser can add to the protection pool of an open circle.");
+    if (!Number.isInteger(amount) || amount < 1 || circle.reserve + amount > 10000) throw new OrbitError("Enter a whole amount within the pool limit.");
     await sql("INSERT INTO reserve_funding(id,circle_id,recorded_by,amount) VALUES ($1,$2,$3,$4)", [randomUUID(), id, userId, amount]);
     await sql("UPDATE circle SET reserve=reserve+$2 WHERE id=$1", [id, amount]);
     await audit(sql, userId, "demo.reserve_funded", id);
   });
 }
 
+/**
+ * Settle the open round with the Original rules. Never blocked: once the
+ * grace period ends (or everyone paid), any member may settle, whoever did or
+ * did not pay. Deposits, then the pool, cover misses; debts and defaults are
+ * recorded; the recipient may get a reduced pot.
+ */
 export async function settleRound(id: string, userId: string, n: number) {
   const db = await database();
   await db.transaction(async (sql) => {
@@ -250,18 +284,25 @@ export async function settleRound(id: string, userId: string, n: number) {
     const round = await currentRound(sql, circle);
     const payments = await sql<Payment>("SELECT slot,timing,amount FROM contribution WHERE circle_id=$1 AND round_number=$2", [id, n]);
     const now = new Date();
-    const result = inspectRound(round, payments, circle.reserve, now);
-    if (result.status !== "ready" || result.collected + result.draw !== POT) throw new OrbitError("The round cannot settle until contributions, reserve and timing checks pass.");
-    for (const slot of result.missing) {
-      await sql("INSERT INTO contribution VALUES ($1,$2,$3,$4,'covered',$5)", [id, n, slot, DUE, now]);
+    if (inspectRound(round, payments, now).status !== "ready") throw new OrbitError("The round can settle once everyone has paid or the grace period has ended.");
+    const books = await sql<Book>("SELECT slot,deposit,debt,missed,defaulted FROM member WHERE circle_id=$1 ORDER BY slot FOR UPDATE", [id]);
+    const result = settleOriginal(n, new Set(payments.map(p => p.slot)), books, circle.reserve);
+    for (const cover of result.covers) {
+      if (cover.uncovered === 0) await sql("INSERT INTO contribution VALUES ($1,$2,$3,$4,'covered',$5)", [id, n, cover.slot, DUE, now]);
     }
-    await sql("INSERT INTO payout(circle_id,round_number,recipient,amount,settled_at) VALUES ($1,$2,$2,$3,$4)", [id, n, POT, now]);
-    await sql("UPDATE round SET settled_at=$3,reserve_draw=$4 WHERE circle_id=$1 AND number=$2", [id, n, now, result.draw]);
+    for (const book of result.books) {
+      await sql("UPDATE member SET deposit=$3,debt=$4,missed=$5,defaulted=$6 WHERE circle_id=$1 AND slot=$2",
+        [id, book.slot, book.deposit, book.debt, book.missed, book.defaulted]);
+    }
+    await sql("INSERT INTO payout(circle_id,round_number,recipient,amount,settled_at) VALUES ($1,$2,$2,$3,$4)", [id, n, result.payout, now]);
+    await sql("UPDATE round SET settled_at=$3,reserve_draw=$4 WHERE circle_id=$1 AND number=$2",
+      [id, n, now, result.covers.reduce((sum, c) => sum + c.fromPool, 0)]);
     if (n === MEMBERS) {
-      await sql("UPDATE circle SET state='closed',returned_reserve=reserve-$2,reserve=0 WHERE id=$1", [id, result.draw]);
+      // Close: deposits back to their members, the pool back to the organiser. Nothing stays locked.
+      await sql("UPDATE circle SET state='closed',returned_reserve=$2,reserve=0,shortfall=shortfall+$3 WHERE id=$1", [id, result.pool, result.shortfall]);
     } else {
       await insertRound(sql, id, n + 1, now, circle.duration_hours, circle.grace_hours);
-      await sql("UPDATE circle SET reserve=reserve-$2,current_round=current_round+1 WHERE id=$1", [id, result.draw]);
+      await sql("UPDATE circle SET reserve=$2,shortfall=shortfall+$3,current_round=current_round+1 WHERE id=$1", [id, result.pool, result.shortfall]);
     }
     await audit(sql, userId, "demo.round_settled", id);
   });
@@ -279,7 +320,7 @@ export async function circlePage(id: string, userId: string) {
   const [circle] = await db.query<Circle>("SELECT c.* FROM circle c JOIN member m ON m.circle_id=c.id WHERE c.id=$1 AND m.user_id=$2", [id, userId]);
   if (!circle) return null;
   const [members, rounds, payments, disputes] = await Promise.all([
-    db.query<{ slot: number; alias: string }>("SELECT slot,alias FROM member WHERE circle_id=$1 ORDER BY slot", [id]),
+    db.query<{ slot: number; alias: string } & Book>("SELECT slot,alias,deposit,debt,missed,defaulted FROM member WHERE circle_id=$1 ORDER BY slot", [id]),
     db.query<Round>("SELECT * FROM round WHERE circle_id=$1 ORDER BY number", [id]),
     db.query<Payment>("SELECT slot,timing,amount FROM contribution WHERE circle_id=$1 AND round_number=$2 ORDER BY slot", [id, circle.current_round]),
     db.query<{ id: string; subject: string; status: string; resolution: string | null }>("SELECT id,subject,status,resolution FROM dispute WHERE circle_id=$1 AND opened_by=$2 ORDER BY created_at DESC", [id, userId]),

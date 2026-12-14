@@ -18,10 +18,8 @@ export default async function Page() {
             <label>Payment window (hours)<input name="hours" type="number" min={1} max={720} defaultValue={24} required /></label>
             <label>Grace period (hours)<input name="grace" type="number" min={0} max={168} defaultValue={2} required /></label>
           </div>
-          <label>Reserve funder’s slot<select name="funder" defaultValue={1}>{Array.from({ length: 10 }, (_, i) =>
-            <option value={i + 1} key={i}>Member {String(i + 1).padStart(2, "0")}</option>)}</select></label>
-          <div className="agreement-line"><span>Contribution <strong>5 tADA</strong></span><span>Pot <strong>50 tADA</strong></span><span>Rounds <strong>10</strong></span></div>
-          <label className="check-label"><input type="checkbox" name="agreed" value="yes" required />I approve these rules and take payout slot 01.</label>
+          <div className="agreement-line"><span>Contribution <strong>5 tADA</strong></span><span>Deposit <strong>5 tADA</strong></span><span>Pot <strong>50 tADA</strong></span><span>Rounds <strong>10</strong></span></div>
+          <label className="check-label"><input type="checkbox" name="agreed" value="yes" required />I approve these rules and the payout order. I take slot 01 if I have a verified on-time receipt, otherwise slot 10, and I seed the protection pool.</label>
         </ActionForm>
       </section>}
   </>;
