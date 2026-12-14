@@ -13,3 +13,4 @@ Times are Sri Lanka time (UTC+5:30).
 - 08:06 Task 7 (README): written for Original, with "Why Original is better than main".
 - 08:08 Task 8 (fresh clone /tmp/test-original at 52bc078): npm ci OK; npm test 20/20; typecheck OK; build OK; npm start serves /, /guide, /terms, /login, /verify/midnight (200); aiken check 65 (Original) and 41 (v0); git status clean; no secret values in history (14 checked).
 - 08:57 10-member run: Midnight registerReceipt 31f20eb1… + proveOnTime 104d4493… (verified false -> true) for B's on-time round-0 payment (checker: eligible).
+- 09:02 10-member run: rounds 0-1 settled (31 txs)
