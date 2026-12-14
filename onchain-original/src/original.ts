@@ -294,7 +294,7 @@ export async function contributionWindow(d: Circle, late: boolean): Promise<Wind
     if (tip < openedSlot) return null;
     const lowerSlot = Math.max(openedSlot, tip - 30);
     const upperSlot = Math.min(dueSlot, now + 150);
-    if (upperSlot < now + 30) return null; // too close to the deadline to land on time
+    if (upperSlot < now + 90) return null; // too close to the deadline to land on time (blocks ~20 s, Koios lag)
     return { lowerSlot, upperSlot };
   }
   if (tip <= dueSlot) return null;

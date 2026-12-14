@@ -26,6 +26,7 @@ const settlement = (round: number) => {
 };
 const cases = [
   { round: 0, slot: 2, title: "On-time payment is eligible (member B, round 0)", expected: "eligible: true, exit 0", want: 0 },
+  { round: 0, slot: 4, title: "Late payment is not eligible (member D, round 0: landed after the deadline)", expected: "eligible: false (late), exit 2", want: 2 },
   { round: 1, slot: 4, title: "Missed payment is not eligible (member D, round 1: never paid, debt recorded)", expected: "eligible: false (missed), exit 2", want: 2 },
   { round: 2, slot: 3, title: "Late payment is not eligible (member C, round 2: paid after the deadline)", expected: "eligible: false (late), exit 2", want: 2 },
   { round: 3, slot: 1, title: "Defaulted member is not eligible even when on time (member A, round 3)", expected: "eligible: false (defaulted), exit 2", want: 2 },

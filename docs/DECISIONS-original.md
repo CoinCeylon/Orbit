@@ -28,3 +28,4 @@ Choices made while building the `original` branch. Each has a one-line reason. W
 22. Practice app rounds the 1% fee up to 1 tADA: the practice ledger stores whole tADA; the contract takes exactly 1%.
 23. Practice organiser takes slot 1 only with a verified receipt, otherwise slot 10: rule 6 enforced by the app, matching the organiser-signed payout order on chain.
 24. Practice schema upgraded with idempotent ALTER TABLE statements: existing local databases keep working.
+25. Retries recompute the validity window and on-time payments need 90 s of margin: D's round-0 payment sent 27 s before the deadline expired unconfirmed, and retries reused the stale window. D then paid round 0 late (recorded honestly in the evidence).

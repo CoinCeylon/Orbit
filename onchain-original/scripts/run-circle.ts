@@ -64,6 +64,17 @@ const live = async (): Promise<Live> => {
 };
 const confirmedNext = (txHash: string) => async () => (await fetchLive(script))?.utxo.input.txHash === txHash;
 
+/** One try per window: on failure, go back to the main loop so a fresh window is computed. */
+let loopFailures = 0;
+async function once(what: string, f: () => Promise<void>) {
+  try { await f(); loopFailures = 0; } catch (e) {
+    loopFailures++;
+    log(`  ${what} failed (${loopFailures}/6): ${(e as Error).message.slice(0, 300)}`);
+    if (loopFailures >= 6) throw e;
+    await sleep(15_000);
+  }
+}
+
 async function attempt<T>(what: string, f: () => Promise<T>): Promise<T> {
   for (let i = 1; ; i++) {
     try { return await f(); } catch (e) {
@@ -104,12 +115,12 @@ for (;;) {
     const i = toPay[0]!;
     const late = (LATE[r] ?? []).includes(i);
     let w = await contributionWindow(d, late);
-    if (!w && !late && Date.now() > deadline(d) - 30_000) {
+    if (!w && !late && Date.now() > deadline(d) - 90_000) {
       log(`  ${members[i]!.name}: on-time window closed; paying late instead`);
       w = await contributionWindow(d, true);
     }
     if (!w) { await sleep(8_000); continue; }
-    await attempt(`contribute ${members[i]!.name}`, async () => {
+    await once(`contribute ${members[i]!.name}`, async () => {
       const c = await contribute(members[i]!, script, l, w!);
       log(`  ${members[i]!.name} pays 5 tADA ${c.flag === 1 ? "on time" : "LATE"}: ${c.txHash}`);
       if (!(await waitForTx(c.txHash, c.upperSlot, confirmedNext(c.txHash)))) throw new Error("expired before inclusion");
@@ -123,7 +134,7 @@ for (;;) {
   // Settlement (organiser submits: anyone may)
   const w = await settleWindow(d);
   if (!w) { await sleep(8_000); continue; }
-  await attempt(`settle round ${r}`, async () => {
+  await once(`settle round ${r}`, async () => {
     const s = await settle(organiser, members[r]!, script, await live(), w);
     log(`  settle: ${members[r]!.name} receives ${tada(s.payout)} ${s.txHash}`);
     for (const n of s.notes) log(`    ${n}`);
