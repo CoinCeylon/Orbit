@@ -1,31 +1,26 @@
-# Orbit: Cardano contracts (Aiken)
+# Orbit Original: Cardano contract
 
-The circle validator and the Circle NFT minting policy, in one script.
-
-| | Version |
-|---|---|
-| Aiken compiler | v1.1.24 |
-| aiken-lang/stdlib | v4.0.0 |
-| Plutus | V3 |
-
-## Files
+Aiken v1.1.24, stdlib v4.0.0, Plutus V3. One parameterised script `circle` is both the **circle token's minting policy** and the **spend validator** of the single output that holds the circle's money and state. Its parameter is a seed output the organiser spends at creation, so every circle's token is unique.
 
 | File | What it is |
 |---|---|
-| `lib/orbit/types.ak` | The datum (circle state), member record and redeemers |
-| `lib/orbit/rules.ak` | The rules as plain "state before → state after" functions, including the default rules |
-| `validators/circle.ak` | The validator: checks each transaction matches the rules |
-| `validators/circle.test.ak` | 32 tests: every rule, both default cases, and cheating attempts |
-| `plutus.json` | Compiled output (blueprint) used by the app. Regenerate with `aiken build` |
+| `lib/orbit/types.ak` | Datum, members and actions, plus the constants: 5 tADA anchor, 1% fee, 5-minute maximum validity range |
+| `lib/orbit/rules.ak` | The money rules as pure functions: `holdings`, join, contribute, `settle_round` (all default rules), close |
+| `validators/circle.ak` | The validator: checks each transaction matches the rules exactly |
+| `validators/circle.test.ak` | 65 checks: every rule, every theft attempt, and a full four-round story |
 
-## Commands
+**Actions:**
+- `CreateCircle` (mint) needs the seed spent, one token, a clean starting state, the anchor and pool locked, and the **organiser's signature on the payout order**.
+- `Join` needs the member's signature, is only possible before the join deadline, and locks a deposit equal to one contribution.
+- `Contribute` needs the member's signature and records whether the payment was on time or late.
+- `Settle` can be submitted by anyone: immediately once everyone has paid, otherwise after the deadline + grace. It has **no other failure case**.
+- `Close` can also be submitted by anyone: after the last round, or once the join deadline has passed if the circle never filled up. It returns every deposit and the pool, and burns the token.
 
-```bash
-aiken check          # compile and run all tests
-aiken check -m default   # run only tests whose name contains "default"
-aiken build          # write plutus.json
+The rules themselves are explained in plain English in [`../../docs/ORIGINAL-DESIGN.md`](../../docs/ORIGINAL-DESIGN.md).
+
+```
+aiken check   # 65 checks
+aiken build   # writes plutus.json
 ```
 
-The validator takes one parameter (`seed`: an `OutputReference` the organiser owns). The app applies it per circle, so every circle gets its own script address and its own NFT policy.
-
-See `docs/HOW_IT_WORKS.md` at the repo root for a plain-English explanation.
+The teammate's contract that `main` deployed (`docs/testnet-evidence.md`) is kept unchanged in `../cardano-v0`.

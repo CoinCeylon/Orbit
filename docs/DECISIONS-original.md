@@ -6,3 +6,17 @@ Choices made while building the `original` branch. Each has a one-line reason. W
 |---|---|---|
 | 1 | Started from Janupa's deposit-model contract (`~/orbit/contracts/cardano`), rewritten for the new rules; the teammate's contract moved to `contracts/cardano-v0` | Requested; the deposit model already matches rules 2 and 4a. |
 | 2 | The remaining pool at close goes back to the organiser | The organiser seeded it and takes the risk; the 1% fees are a small reward for that. Splitting it among members is a roadmap option. |
+| 3 | Debt equals what was actually covered for the member (deposit + pool), not always C | Charging a member for money nobody covered would double-count the shortfall. |
+| 4 | A member who has not had their turn draws on the pool too when their deposit is used up (e.g. misses twice) | Rule 4a only mentions the deposit; also using the pool keeps the recipient's pot full, and the debt still makes the member repay it at their turn. |
+| 5 | At the debtor's turn the deduction first refills their deposit, then repays the pool | Rule 4a says "refill their deposit"; the pool part repays what the pool lent. |
+| 6 | Debt still owed after a member's own turn (payout too small) marks them defaulted | They took the pot while still owing the circle. |
+| 7 | The recipient missing their own round is treated as "not yet received" (debt, then deducted at once) | Their turn is now, so the same rule applies and they pay for their own miss. |
+| 8 | Settle is allowed immediately once everyone has paid; otherwise after deadline + grace | Faster demo with no loss of safety: nothing is left to wait for. |
+| 9 | Each round opens at the upper time bound of the previous settlement (or of the last join) | Like main; a fixed schedule would make every payment late if a settlement were delayed. |
+| 10 | Validity ranges are limited to 5 minutes | Stops a settler from stretching time to delay the next round. |
+| 11 | A 5 tADA anchor from the organiser stays in the circle output and is returned at close | The output must always meet the ledger's minimum ADA, even when every deposit and the pool are empty; otherwise settlement could become impossible. |
+| 12 | The circle output must hold exactly the lovelace its datum accounts for | Money and record can never disagree, so nothing can be skimmed or stranded. |
+| 13 | Only one script input per transaction | Blocks double satisfaction (one payment counted for two circles). |
+| 14 | The organiser may not be a member | Keeps refunds and payouts to each key unambiguous. |
+| 15 | Cancel: if the circle never fills up, anyone may close it after the join deadline and refund everything | "No funds locked forever" must also hold before round 0. |
+| 16 | Late payments are allowed until settlement and counted in `late` | Same as main; late money still reaches the recipient, but the payment is not eligible for a receipt. |

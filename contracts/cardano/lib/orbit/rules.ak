@@ -1,36 +1,66 @@
-//// The circle's rules as plain functions on the datum.
-////
-//// Why a separate module: these functions do not look at transactions at all,
-//// only at "state before -> state after". That makes the money rules easy to
-//// read and to unit-test on their own. The validator (validators/circle.ak)
-//// then only has to check that a transaction matches what these functions say.
+//// The circle's rules as plain functions on the datum: "state before ->
+//// state after". They never look at a transaction, which makes the money
+//// rules easy to read and test. The validator (validators/circle.ak) checks
+//// that a transaction matches exactly what these functions say.
 
 use aiken/collection/list
 use aiken/crypto.{VerificationKeyHash}
 use aiken/math
-use orbit/types.{CircleDatum, Member}
+use orbit/types.{CircleDatum, Member, anchor, fee_divisor}
+
+// ## Money held
+
+/// The exact lovelace the circle output must hold for datum `d`:
+/// anchor + pool + every deposit + this round's contributions.
+/// Checked on every transaction, so the money and the record never disagree.
+pub fn holdings(d: CircleDatum) -> Int {
+  anchor + d.pool + list.foldl(
+    d.members,
+    0,
+    fn(m, sum) {
+      sum + m.deposit + if m.paid > 0 {
+        d.contribution
+      } else {
+        0
+      }
+    },
+  )
+}
 
 // ## Creating a circle
 
-/// A brand-new circle must start clean: at least 2 distinct members, nobody
-/// joined or paid yet, no history, round 0. Otherwise an organiser could
-/// create a circle where someone "already paid" or "already defaulted".
+pub fn fresh_member(pkh: VerificationKeyHash) -> Member {
+  Member {
+    pkh,
+    joined: False,
+    paid: 0,
+    deposit: 0,
+    debt: 0,
+    missed: 0,
+    late: 0,
+    defaulted: False,
+  }
+}
+
+/// A new circle must start clean, so nobody can be created "already paid",
+/// "already in debt" or "already defaulted".
 pub fn is_valid_new_circle(d: CircleDatum) -> Bool {
   let pkhs = list.map(d.members, fn(m) { m.pkh })
   and {
     list.length(d.members) >= 2,
-    // No duplicate members (each key appears once in the payout order).
+    // Each key once; the organiser is not a member (keeps refunds unambiguous).
     list.length(list.unique(pkhs)) == list.length(pkhs),
-    d.contribution > 0,
-    d.round_length > 0,
-    d.current_round == 0,
+    !list.has(pkhs, d.organiser),
+    // At least 1 tADA so every payout can meet the minimum-ADA rule.
+    d.contribution >= 1_000_000,
+    d.pool >= 0,
+    d.window_ms >= 60_000,
+    d.grace_ms >= 0,
+    d.round == 0,
+    d.opened_ms == 0,
+    d.shortfall == 0,
     list.all(d.members, fn(m) { m == fresh_member(m.pkh) }),
   }
-}
-
-/// The state of a member who has been invited but has not joined yet.
-pub fn fresh_member(pkh: VerificationKeyHash) -> Member {
-  Member { pkh, joined: False, paid: False, deposit_left: 0, missed: 0, defaults: 0 }
 }
 
 // ## Looking things up
@@ -44,20 +74,18 @@ pub fn all_joined(d: CircleDatum) -> Bool {
 }
 
 pub fn all_paid(d: CircleDatum) -> Bool {
-  list.all(d.members, fn(m) { m.paid })
+  list.all(d.members, fn(m) { m.paid > 0 })
 }
 
-/// True once every round has been paid out.
 pub fn is_finished(d: CircleDatum) -> Bool {
-  d.current_round >= list.length(d.members)
+  d.round >= list.length(d.members)
 }
 
-/// Round r is open from start + r*length until start + (r+1)*length.
-pub fn round_deadline(d: CircleDatum) -> Int {
-  d.start_time + ( d.current_round + 1 ) * d.round_length
+/// End of the on-time window for the current round.
+pub fn deadline(d: CircleDatum) -> Int {
+  d.opened_ms + d.window_ms
 }
 
-/// Apply `f` to the member with key `pkh`, leave everyone else unchanged.
 fn update_member(
   d: CircleDatum,
   pkh: VerificationKeyHash,
@@ -80,7 +108,6 @@ fn update_member(
 
 // ## Join
 
-/// An invited member who has not joined yet may join.
 pub fn can_join(d: CircleDatum, pkh: VerificationKeyHash) -> Bool {
   when find_member(d, pkh) is {
     Some(m) -> !m.joined
@@ -88,107 +115,174 @@ pub fn can_join(d: CircleDatum, pkh: VerificationKeyHash) -> Bool {
   }
 }
 
-/// Joining locks a deposit equal to one contribution.
-pub fn after_join(d: CircleDatum, pkh: VerificationKeyHash) -> CircleDatum {
-  update_member(
+/// Joining locks a deposit of one contribution. The join that completes the
+/// circle opens round 0 at that transaction's upper time bound `now`.
+pub fn after_join(
+  d: CircleDatum,
+  pkh: VerificationKeyHash,
+  now: Int,
+) -> CircleDatum {
+  let joined = update_member(
     d,
     pkh,
-    fn(m) { Member { ..m, joined: True, deposit_left: d.contribution } },
+    fn(m) { Member { ..m, joined: True, deposit: d.contribution } },
   )
+  if all_joined(joined) {
+    CircleDatum { ..joined, opened_ms: now }
+  } else {
+    joined
+  }
 }
 
 // ## Contribute
 
-/// Contributions only start once the circle is full, only while rounds are
-/// left, and each member pays at most once per round.
 pub fn can_contribute(d: CircleDatum, pkh: VerificationKeyHash) -> Bool {
   when find_member(d, pkh) is {
     Some(m) -> and {
         all_joined(d),
         !is_finished(d),
-        !m.paid,
+        m.paid == 0,
       }
     None -> False
   }
 }
 
-pub fn after_contribute(d: CircleDatum, pkh: VerificationKeyHash) -> CircleDatum {
-  update_member(d, pkh, fn(m) { Member { ..m, paid: True } })
-}
-
-// ## Payout (this is where the default rules live)
-
-/// Settle the current round. Returns the new datum and how many lovelace the
-/// recipient (members[current_round]) must receive.
-///
-/// Step 1, for every member who did NOT pay this round:
-///   - their deposit covers the missed contribution (as much as is left), so
-///     the recipient still gets a full pot;
-///   - `missed` goes up by one;
-///   - if their own turn is still to come (or is now) and the deposit covered
-///     the whole amount, this is NOT a default: step 2 refills the deposit from
-///     their own pot, so in the end they paid for their own miss.
-///     Otherwise (their turn already passed, or the deposit was not enough)
-///     `defaults` goes up by one.
-///
-/// Step 2: the recipient's deposit is topped back up to one contribution out of
-/// their own pot. This is how "skipped before your turn" is deducted later.
-///
-/// Every member's `paid` flag is reset for the next round.
-pub fn settle_round(d: CircleDatum) -> (CircleDatum, Int) {
-  let round = d.current_round
-  let c = d.contribution
-
-  // Step 1: charge missed payments to deposits.
-  let settled =
-    list.indexed_map(d.members, fn(i, m) { settle_member(m, i, round, c) })
-  let members = list.map(settled, fn(pair) { pair.1st })
-  let shortfall = list.foldl(settled, 0, fn(pair, total) { total + pair.2nd })
-  let pot = list.length(members) * c - shortfall
-
-  // Step 2: refill the recipient's deposit from their own pot.
-  expect Some(recipient) = list.at(members, round)
-  let refill = math.min(c - recipient.deposit_left, pot)
-  let members =
-    list.indexed_map(
-      members,
-      fn(i, m) {
-        if i == round {
-          Member { ..m, deposit_left: m.deposit_left + refill }
+/// `flag` is 1 (on time) or 2 (late); late payments are counted.
+pub fn after_contribute(
+  d: CircleDatum,
+  pkh: VerificationKeyHash,
+  flag: Int,
+) -> CircleDatum {
+  update_member(
+    d,
+    pkh,
+    fn(m) {
+      Member {
+        ..m,
+        paid: flag,
+        late: if flag == 2 {
+          m.late + 1
         } else {
-          m
-        }
-      },
-    )
-
-  (CircleDatum { ..d, members: members, current_round: round + 1 }, pot - refill)
+          m.late
+        },
+      }
+    },
+  )
 }
 
-/// One member at payout time. Returns (updated member, uncovered amount).
-fn settle_member(m: Member, index: Int, round: Int, c: Int) -> (Member, Int) {
-  if m.paid {
-    (Member { ..m, paid: False }, 0)
-  } else {
-    let covered = math.min(c, m.deposit_left)
-    let uncovered = c - covered
-    // Recovered later = their turn is now or still ahead AND the deposit paid
-    // it all. Then their own pot will pay the deposit back (step 2).
-    let recovered_later = index >= round && uncovered == 0
-    let new_defaults =
-      if recovered_later {
-        m.defaults
+// ## Settle (all the default rules live here)
+
+/// Settle the current round. Returns the next datum and the lovelace the
+/// recipient (members[round]) must receive. `now` (the settle transaction's
+/// upper time bound) opens the next round.
+///
+/// This function has no failure case once the circle is full and unfinished:
+/// whatever members did or did not pay, it produces a valid next state. That
+/// is what guarantees a circle can never get stuck.
+///
+/// Step 1, every member who did not pay this round:
+///   - their deposit covers what it can, then the pool covers what it can;
+///   - not had their turn yet (index >= round): the covered amount becomes
+///     their debt, to be taken from their own payout (step 3);
+///   - already had their turn (index < round): marked defaulted;
+///   - whatever neither could cover is a shortfall: the pot is reduced.
+/// Step 2: 1% of the pot goes to the pool as a fee.
+/// Step 3: the recipient's debt is deducted from their payout: first it
+///   refills their deposit, the rest repays the pool. Debt they still owe
+///   after their own turn marks them defaulted.
+pub fn settle_round(d: CircleDatum, now: Int) -> (CircleDatum, Int) {
+  let round = d.round
+  let c = d.contribution
+  let n = list.length(d.members)
+
+  // Step 1, walking the members in order so the pool is shared fairly.
+  let (_, members_rev, pool, uncovered) = list.foldl(
+    d.members,
+    (0, [], d.pool, 0),
+    fn(m, acc) {
+      let (i, done, pool_left, short) = acc
+      let (m2, pool2, unc) = settle_member(m, i, round, c, pool_left)
+      (i + 1, [m2, ..done], pool2, short + unc)
+    },
+  )
+  let members = list.reverse(members_rev)
+
+  // Step 2.
+  let pot = n * c - uncovered
+  let fee = pot / fee_divisor
+
+  // Step 3.
+  expect Some(recipient) = list.at(members, round)
+  let deduction = math.min(recipient.debt, pot - fee)
+  let refill = math.min(c - recipient.deposit, deduction)
+  let still_owed = recipient.debt - deduction
+  let members = list.indexed_map(
+    members,
+    fn(i, m) {
+      if i == round {
+        Member {
+          ..m,
+          deposit: m.deposit + refill,
+          debt: still_owed,
+          defaulted: m.defaulted || still_owed > 0,
+        }
       } else {
-        m.defaults + 1
+        m
       }
+    },
+  )
+
+  (
+    CircleDatum {
+      ..d,
+      members,
+      pool: pool + fee + deduction - refill,
+      round: round + 1,
+      opened_ms: now,
+      shortfall: d.shortfall + uncovered,
+    },
+    pot - fee - deduction,
+  )
+}
+
+/// One member at settlement. Returns (member, pool left, uncovered amount).
+fn settle_member(
+  m: Member,
+  index: Int,
+  round: Int,
+  c: Int,
+  pool: Int,
+) -> (Member, Int, Int) {
+  if m.paid > 0 {
+    (Member { ..m, paid: 0 }, pool, 0)
+  } else {
+    let from_deposit = math.min(c, m.deposit)
+    let from_pool = math.min(c - from_deposit, pool)
+    let uncovered = c - from_deposit - from_pool
+    let turn_still_ahead = index >= round
     (
       Member {
         ..m,
-        paid: False,
-        deposit_left: m.deposit_left - covered,
+        paid: 0,
+        deposit: m.deposit - from_deposit,
+        debt: if turn_still_ahead {
+          m.debt + from_deposit + from_pool
+        } else {
+          m.debt
+        },
         missed: m.missed + 1,
-        defaults: new_defaults,
+        defaulted: m.defaulted || !turn_still_ahead,
       },
+      pool - from_pool,
       uncovered,
     )
   }
+}
+
+// ## Close
+
+/// A finished circle, or one that never filled up by its join deadline, can be
+/// closed (the time part of "never filled" is checked by the validator).
+pub fn can_close(d: CircleDatum) -> Bool {
+  is_finished(d) || !all_joined(d)
 }
