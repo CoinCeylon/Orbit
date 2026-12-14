@@ -11,3 +11,4 @@ Times are Sri Lanka time (UTC+5:30).
 - 08:06 Task 4 (Preprod run): done. 24 txs, create to close, script addr_test1wqu8kpu8h4uh8aeq6a08l4l8qtfh8u7c5ss6c3ka4u8g6yckdmzud. Debt before turn (D, r1), default after turn (A, r2), debt deducted at D's turn (r3, 14.80 tADA), close returned deposits and the 10.80 tADA pool, token burned. Koios had a stuck server; fixed with stale-read guards (decisions 26-29).
 - 08:06 Task 5 (eligibility): done. 5/5 real-tx checks as expected (B r0 eligible; D r0 late, D r1 missed, C r2 late, A r3 defaulted: not eligible). Midnight registerReceipt + proveOnTime done earlier.
 - 08:06 Task 7 (README): written for Original, with "Why Original is better than main".
+- 08:08 Task 8 (fresh clone /tmp/test-original at 52bc078): npm ci OK; npm test 20/20; typecheck OK; build OK; npm start serves /, /guide, /terms, /login, /verify/midnight (200); aiken check 65 (Original) and 41 (v0); git status clean; no secret values in history (14 checked).
