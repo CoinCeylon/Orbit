@@ -18,7 +18,7 @@ use cardano/assets
 use cardano/transaction.{
   InlineDatum, Input, NoDatum, Output, OutputReference, Transaction,
 }
-use orbit.{Contribute, Settle, State}
+use orbit.{Abort, Contribute, Settle, State}
 use orbit_rules.{amount_paid, blank_slots, pot}
 
 // ## Fixtures
@@ -477,4 +477,141 @@ test burn_fails_without_the_state_input() fail {
     mint: assets.from_asset(policy, marker, -1),
   }
   mint(tx)
+}
+
+// ## v2: Abort a stuck circle
+
+// Round 4: member04 (slot 3) is the recipient and never pays, so the round can
+// never settle. Everyone else paid on time. Reserve 130 tADA, bond 2 tADA.
+
+const abort_window = 604_800_000
+
+/// The first moment an abort is allowed (grace is 0 in the fixture).
+const abort_from = due + abort_window
+
+fn stuck() -> State {
+  round_state(4, 130 * ada, [1, 1, 1, 0, 1, 1, 1, 1, 1, 1])
+}
+
+/// Correct refunds: 5 tADA back to each payer; the funder (m10, who also paid)
+/// gets 5 + 130 reserve + 2 bond.
+fn refunds() -> List<Output> {
+  [
+    wallet(m1, 5 * ada),
+    wallet(m2, 5 * ada),
+    wallet(m3, 5 * ada),
+    wallet(m5, 5 * ada),
+    wallet(m6, 5 * ada),
+    wallet(m7, 5 * ada),
+    wallet(m8, 5 * ada),
+    wallet(m9, 5 * ada),
+    wallet(m10, 137 * ada),
+  ]
+}
+
+fn abort_tx(outputs: List<Output>, burn: Bool, range) -> Transaction {
+  let s = stuck()
+  Transaction {
+    ..spend_tx(s, outputs, [], range),
+    mint: if burn {
+      assets.from_asset(policy, marker, -1)
+    } else {
+      assets.zero
+    },
+  }
+}
+
+const after_window = interval.between(abort_from, abort_from + 60_000)
+
+test abort_refunds_everyone_and_records_the_non_payer() {
+  spend(
+    stuck(),
+    Abort { defaulted: [3] },
+    abort_tx(refunds(), True, after_window),
+  )
+}
+
+test abort_impossible_before_the_window() fail {
+  // One second too early: inside deadline + grace + 7 days.
+  let early = interval.between(abort_from - 1_000, abort_from + 59_000)
+  spend(stuck(), Abort { defaulted: [3] }, abort_tx(refunds(), True, early))
+}
+
+test abort_impossible_right_after_the_deadline() fail {
+  spend(stuck(), Abort { defaulted: [3] }, abort_tx(refunds(), True, settling))
+}
+
+test abort_fails_if_a_payer_is_not_refunded() fail {
+  let missing_m2 = list.filter(refunds(), fn(o) { o != wallet(m2, 5 * ada) })
+  spend(
+    stuck(),
+    Abort { defaulted: [3] },
+    abort_tx(missing_m2, True, after_window),
+  )
+}
+
+test abort_fails_if_funder_does_not_get_reserve_and_bond() fail {
+  let short = list.map(
+    refunds(),
+    fn(o) {
+      if o == wallet(m10, 137 * ada) {
+        wallet(m10, 5 * ada)
+      } else {
+        o
+      }
+    },
+  )
+  spend(stuck(), Abort { defaulted: [3] }, abort_tx(short, True, after_window))
+}
+
+test abort_fails_if_the_wrong_member_is_recorded() fail {
+  spend(
+    stuck(),
+    Abort { defaulted: [2] },
+    abort_tx(refunds(), True, after_window),
+  )
+}
+
+test abort_fails_if_the_non_payer_is_left_out() fail {
+  spend(
+    stuck(),
+    Abort { defaulted: [] },
+    abort_tx(refunds(), True, after_window),
+  )
+}
+
+test abort_fails_without_burning_the_token() fail {
+  spend(
+    stuck(),
+    Abort { defaulted: [3] },
+    abort_tx(refunds(), False, after_window),
+  )
+}
+
+test abort_fails_when_the_round_can_still_settle() fail {
+  // Everyone paid: the round must be settled, not aborted.
+  let s = round_state(4, 130 * ada, [1, 1, 1, 1, 1, 1, 1, 1, 1, 1])
+  let outs = list.concat(refunds(), [wallet(m4, 5 * ada)])
+  spend(
+    s,
+    Abort { defaulted: [] },
+    Transaction {
+      ..spend_tx(s, outs, [], after_window),
+      mint: assets.from_asset(policy, marker, -1),
+    },
+  )
+}
+
+test abort_refunds_two_non_payers_case() {
+  // Two members (slots 3 and 6) never paid: both recorded, the other 8 refunded.
+  let s = round_state(4, 130 * ada, [1, 1, 1, 0, 1, 1, 0, 1, 1, 1])
+  let outs = list.filter(refunds(), fn(o) { o != wallet(m7, 5 * ada) })
+  spend(
+    s,
+    Abort { defaulted: [3, 6] },
+    Transaction {
+      ..spend_tx(s, outs, [], after_window),
+      mint: assets.from_asset(policy, marker, -1),
+    },
+  )
 }
