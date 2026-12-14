@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createConstructorContext, createCircuitContext, dummyContractAddress } from "@midnight-ntwrk/compact-runtime";
+// Load compact-runtime from the same folder as the compiled contract. contracts/midnight
+// has its own node_modules (for the deploy scripts); a second copy of the runtime would
+// make the contract reject state objects built by the other copy.
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
+const runtimePath = createRequire(new URL("../contracts/midnight/generated/contract/index.js", import.meta.url)).resolve("@midnight-ntwrk/compact-runtime");
+const { createConstructorContext, createCircuitContext, dummyContractAddress } = await import(pathToFileURL(runtimePath).href);
 import { Contract, ledger } from "../contracts/midnight/generated/contract/index.js";
 import { receiptCommitment, witnesses } from "../contracts/midnight/witnesses.mjs";
 

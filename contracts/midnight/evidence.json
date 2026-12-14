@@ -1,0 +1,41 @@
+{
+  "network": "Midnight Preview",
+  "steps": [
+    {
+      "step": "Deploy",
+      "txId": "00f8af56771561ab13c80ce0f961a164c19c9f88bc6b866cbbed8eb602ec158a12",
+      "txHash": "0fe4ea4fa96b1f522f8b167b1ffb313992b9fcf3897852a24bb90307bfd17d7b",
+      "blockHeight": 531026,
+      "at": "2026-12-14T00:10:56.809Z",
+      "detail": "Deployed orbit_receipt.compact. The ledger stores only issuerKeyHash = hash(issuer key).",
+      "issuerKeyHash": "064e91b9dba3d7a9c57a4eac18c18c7421b00f6308dec9cd8585714e12ae057e"
+    },
+    {
+      "step": "registerReceipt",
+      "txId": "00a37bc67a882291f23bcd2bfbbd7dcbfe3feee5edd8d40fc8fd81b86d5f7a6d59",
+      "txHash": "f906f06091a4a17684e87e5406eab6c1bc2470a5b6c2e7aeab13d6e732739734",
+      "blockHeight": 531031,
+      "at": "2026-12-14T00:11:27.176Z",
+      "detail": "Issuer verified Cardano settlement 2ce0a4761d9932fab317daba0ae591a68f64a5f5ac193c34a936fb0748eb8a68, slot 2, as eligible (on time), then published one receipt commitment = hash(holder key). It contains no name, address or Cardano tx id.",
+      "cardanoSettlement": "2ce0a4761d9932fab317daba0ae591a68f64a5f5ac193c34a936fb0748eb8a68",
+      "slot": 2,
+      "checker": "{\"round\":3,\"eligible\":true}",
+      "commitment": "801adfafd8da413f8410eafb7a503a843a4df5433641336a6929d4acc6ce61eb",
+      "issuedCount": 1,
+      "committedInIssued": true
+    },
+    {
+      "step": "proveOnTime",
+      "txId": "00221e72bb7ccc1ac40fdd52f97f498446b770ca23aa14e9550cd89e5f6cfca946",
+      "txHash": "76422bcfee4c7b7196131322897481e4adda5e5ef58d04a18de6ce906df32327",
+      "blockHeight": 531035,
+      "at": "2026-12-14T00:11:51.207Z",
+      "detail": "The holder proved, in zero knowledge, that it holds a receipt in the issued tree, bound to a fresh verifier request. Only the request id is disclosed.",
+      "request": "d1927efecd47c60e595f31432e3e79e985a243c92a17e458e6b04a1d7f16684f",
+      "verifiedBefore": false,
+      "verifiedAfter": true
+    }
+  ],
+  "contractAddress": "dad3a0f820eff0ecbde09b8de1ca250785059985d2cb2ca90dce9b7081ea1b19",
+  "proofServer": "9.0.2"
+}

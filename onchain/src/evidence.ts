@@ -119,5 +119,41 @@ function renderMarkdown(e: Evidence): string {
       lines.push(`### ${c.ok ? "✅" : "❌"} ${c.title}`, "", "```", `$ ${c.command}`, c.output.trim(), `(exit code ${c.exitCode})`, "```", "", `Expected: ${c.expected}`, "");
     }
   }
+  lines.push(...renderMidnight());
   return lines.join("\n");
+}
+
+/** The Midnight Preview part, from contracts/midnight/evidence.json (written by contracts/midnight/scripts). */
+function renderMidnight(): string[] {
+  const path = join(HERE, "../../contracts/midnight/evidence.json");
+  if (!existsSync(path)) return [];
+  const m = JSON.parse(readFileSync(path, "utf8"));
+  if (!m.contractAddress) return [];
+  const explorer = (id: string) => `https://explorer.preview.midnight.network/transactions/${id}`;
+  const out = [
+    "## Midnight Preview: the private on-time receipt",
+    "",
+    "The Orbit receipt contract (`contracts/midnight/orbit_receipt.compact`, Compact 0.36.1, compact-runtime 0.21.0, Ledger 9) deployed on **Midnight Preview** with a headless wallet from Node (`contracts/midnight/scripts`, no browser wallet) and the local proof server in Docker" +
+      (m.proofServer ? ` (proof server ${m.proofServer})` : "") + ".",
+    "",
+    "| | |",
+    "|---|---|",
+    `| Contract address | \`${m.contractAddress}\` |`,
+    "",
+    "| Step | What happened | Transaction id | Block |",
+    "|---|---|---|---|",
+  ];
+  for (const s of m.steps) out.push(`| ${s.step} | ${s.detail} | [\`${String(s.txId).slice(0, 18)}…\`](${explorer(s.txId)}) | ${s.blockHeight ?? ""} |`);
+  out.push("");
+  for (const s of m.steps) {
+    if (s.step === "registerReceipt") {
+      out.push("**Issuer check before registering** (`scripts/preprod-check.mjs` on the real Cardano settlement):", "", "```", s.checker, "```", "");
+      out.push(`Published commitment: \`${s.commitment}\` (hash of the holder's secret key; reveals nothing about the member).`, "");
+    }
+    if (s.step === "proveOnTime") {
+      out.push(`**Verifier request** \`${s.request}\`: verified before the proof = ${s.verifiedBefore}, after = ${s.verifiedAfter}. The app's \`/verify/midnight\` page reads this from the contract.`, "");
+    }
+  }
+  out.push("Full transaction ids are in `contracts/midnight/evidence.json`.", "");
+  return out;
 }

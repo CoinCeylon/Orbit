@@ -28,3 +28,7 @@ skills-lock.json
 .DS_Store
 Thumbs.db
 *.log
+
+# Midnight local private state (encrypted, per wallet)
+.midnight-private-state*/
+midnight-level-db/

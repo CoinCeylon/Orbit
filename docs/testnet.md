@@ -30,6 +30,8 @@ A member generates a fresh random 32-byte holder key locally per receipt. Store 
 
 The proofs use an issuer-authorized commitment on Midnight. The issuer's confirmed Cardano check remains the trust boundary between networks. A demo share link uses the local practice ledger.
 
+**Deployed:** the contract runs on Midnight Preview at `dad3a0f820eff0ecbde09b8de1ca250785059985d2cb2ca90dce9b7081ea1b19`, deployed and exercised (registerReceipt, proveOnTime) by the headless scripts in `contracts/midnight/scripts` (no browser wallet). See contracts/midnight/README.md and testnet-evidence.md.
+
 The SDK adapter in contracts/midnight/sdk.mjs supplies the compiled contract, witnesses and deployment and join calls. Instantiate it with your Preview wallet, proof, public data and private-state providers. Configure ORBIT_MIDNIGHT_PREVIEW_CONTRACT after deployment. The website's live verifier reads the deployed state through the Preview indexer and checks both verifier key hashes against the packaged Compact build before accepting a request result.
 
 ## Submission
