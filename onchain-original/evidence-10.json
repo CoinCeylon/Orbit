@@ -340,6 +340,204 @@
       "n": 31,
       "url": "https://preprod.cardanoscan.io/transaction/9551a21f63a5004186eaf8c675d3bfbeccda37356afe78b8bd32017e92f034ac",
       "at": "2026-12-14T03:32:55.854Z"
+    },
+    {
+      "round": "2",
+      "step": "Contribute (on time)",
+      "who": "member C",
+      "txHash": "42a2ce4b4d1b905ae7b5337f0ab333f0fa223fa2c932c0a283fe7c233953297b",
+      "proves": "member C paid 5 tADA, signed, before the deadline: recorded as on time (flag 1).",
+      "detail": "",
+      "n": 32,
+      "url": "https://preprod.cardanoscan.io/transaction/42a2ce4b4d1b905ae7b5337f0ab333f0fa223fa2c932c0a283fe7c233953297b",
+      "at": "2026-12-14T03:34:49.037Z"
+    },
+    {
+      "round": "2",
+      "step": "Contribute (on time)",
+      "who": "member D",
+      "txHash": "aa7e9d61abd1bde18290e4cbe2ba5a8cb64b60c14fd428ea28398121f2a25ddc",
+      "proves": "member D paid 5 tADA, signed, before the deadline: recorded as on time (flag 1).",
+      "detail": "",
+      "n": 33,
+      "url": "https://preprod.cardanoscan.io/transaction/aa7e9d61abd1bde18290e4cbe2ba5a8cb64b60c14fd428ea28398121f2a25ddc",
+      "at": "2026-12-14T03:35:14.152Z"
+    },
+    {
+      "round": "2",
+      "step": "Contribute (on time)",
+      "who": "member E",
+      "txHash": "d8a5b31e46ae475a38a45f59f95416989be57466702537fa2aef41f72eef97ca",
+      "proves": "member E paid 5 tADA, signed, before the deadline: recorded as on time (flag 1).",
+      "detail": "",
+      "n": 34,
+      "url": "https://preprod.cardanoscan.io/transaction/d8a5b31e46ae475a38a45f59f95416989be57466702537fa2aef41f72eef97ca",
+      "at": "2026-12-14T03:36:21.819Z"
+    },
+    {
+      "round": "2",
+      "step": "Contribute (on time)",
+      "who": "member F",
+      "txHash": "6557540ad14b36ce584ed7104ddda4195d0781b64b9215522cb06bed1fa700b9",
+      "proves": "member F paid 5 tADA, signed, before the deadline: recorded as on time (flag 1).",
+      "detail": "",
+      "n": 35,
+      "url": "https://preprod.cardanoscan.io/transaction/6557540ad14b36ce584ed7104ddda4195d0781b64b9215522cb06bed1fa700b9",
+      "at": "2026-12-14T03:36:47.111Z"
+    },
+    {
+      "round": "2",
+      "step": "Contribute (on time)",
+      "who": "member G",
+      "txHash": "3a05e70c8927993d76b502b3cbc83cc872ce8d5551066bc139d99db7aec1d112",
+      "proves": "member G paid 5 tADA, signed, before the deadline: recorded as on time (flag 1).",
+      "detail": "",
+      "n": 36,
+      "url": "https://preprod.cardanoscan.io/transaction/3a05e70c8927993d76b502b3cbc83cc872ce8d5551066bc139d99db7aec1d112",
+      "at": "2026-12-14T03:37:37.981Z"
+    },
+    {
+      "round": "2",
+      "step": "Contribute (on time)",
+      "who": "member H",
+      "txHash": "e9be11921a08e819b6af0d61029ca5313762d2cfdf0bf8b908dcfce233415169",
+      "proves": "member H paid 5 tADA, signed, before the deadline: recorded as on time (flag 1).",
+      "detail": "",
+      "n": 37,
+      "url": "https://preprod.cardanoscan.io/transaction/e9be11921a08e819b6af0d61029ca5313762d2cfdf0bf8b908dcfce233415169",
+      "at": "2026-12-14T03:38:03.714Z"
+    },
+    {
+      "round": "2",
+      "step": "Contribute (on time)",
+      "who": "member I",
+      "txHash": "96519ec41cfb770e541345f45bf7b1beb4f65b639755480ced0530d7af0dda58",
+      "proves": "member I paid 5 tADA, signed, before the deadline: recorded as on time (flag 1).",
+      "detail": "",
+      "n": 38,
+      "url": "https://preprod.cardanoscan.io/transaction/96519ec41cfb770e541345f45bf7b1beb4f65b639755480ced0530d7af0dda58",
+      "at": "2026-12-14T03:38:19.663Z"
+    },
+    {
+      "round": "2",
+      "step": "Contribute (on time)",
+      "who": "member J",
+      "txHash": "16c9b3844de8589b5032ffa87d24dff8296410500a28afe8cbe437901337794c",
+      "proves": "member J paid 5 tADA, signed, before the deadline: recorded as on time (flag 1).",
+      "detail": "",
+      "n": 39,
+      "url": "https://preprod.cardanoscan.io/transaction/16c9b3844de8589b5032ffa87d24dff8296410500a28afe8cbe437901337794c",
+      "at": "2026-12-14T03:38:55.916Z"
+    },
+    {
+      "round": "2",
+      "step": "Settle",
+      "who": "organiser",
+      "txHash": "ca36bb93833c869c231b3e6e173ec83fbab15bc9ecac968ae88b94106618b940",
+      "proves": "**Deposit, then pool.** A missed again with no deposit left, so the protection pool paid A's 5 tADA; B (already received) missed and B's deposit covered it, B defaulted. member C still got 49.50 tADA.",
+      "detail": "member A missed: deposit covered 0, pool 5, uncovered 0; marked defaulted; member B missed: deposit covered 5, pool 0, uncovered 0; marked defaulted",
+      "n": 40,
+      "url": "https://preprod.cardanoscan.io/transaction/ca36bb93833c869c231b3e6e173ec83fbab15bc9ecac968ae88b94106618b940",
+      "at": "2026-12-14T03:42:00.386Z"
+    },
+    {
+      "round": "3",
+      "step": "Contribute (on time)",
+      "who": "member C",
+      "txHash": "a7e3d1e9f51f71f2ff1e6aaefbe925dc8a2d4c207c641e9b8389ba77d54a783f",
+      "proves": "member C paid 5 tADA, signed, before the deadline: recorded as on time (flag 1).",
+      "detail": "",
+      "n": 41,
+      "url": "https://preprod.cardanoscan.io/transaction/a7e3d1e9f51f71f2ff1e6aaefbe925dc8a2d4c207c641e9b8389ba77d54a783f",
+      "at": "2026-12-14T03:43:31.048Z"
+    },
+    {
+      "round": "3",
+      "step": "Contribute (on time)",
+      "who": "member D",
+      "txHash": "f6ec13533dc59144d5f33a6ca354798496bbb1a3c3096b7e29637856cffeff11",
+      "proves": "member D paid 5 tADA, signed, before the deadline: recorded as on time (flag 1).",
+      "detail": "",
+      "n": 42,
+      "url": "https://preprod.cardanoscan.io/transaction/f6ec13533dc59144d5f33a6ca354798496bbb1a3c3096b7e29637856cffeff11",
+      "at": "2026-12-14T03:44:22.324Z"
+    },
+    {
+      "round": "3",
+      "step": "Contribute (on time)",
+      "who": "member E",
+      "txHash": "55c81e7d73e4adac8c3be92efce2991225b2947e48c988604eb0a6d186a5ff42",
+      "proves": "member E paid 5 tADA, signed, before the deadline: recorded as on time (flag 1).",
+      "detail": "",
+      "n": 43,
+      "url": "https://preprod.cardanoscan.io/transaction/55c81e7d73e4adac8c3be92efce2991225b2947e48c988604eb0a6d186a5ff42",
+      "at": "2026-12-14T03:45:03.382Z"
+    },
+    {
+      "round": "3",
+      "step": "Contribute (on time)",
+      "who": "member F",
+      "txHash": "f1d84dc54f6f0af2d1dc7483f6ed1ae6d8f37302e374afb5f5ebca07b2d2f267",
+      "proves": "member F paid 5 tADA, signed, before the deadline: recorded as on time (flag 1).",
+      "detail": "",
+      "n": 44,
+      "url": "https://preprod.cardanoscan.io/transaction/f1d84dc54f6f0af2d1dc7483f6ed1ae6d8f37302e374afb5f5ebca07b2d2f267",
+      "at": "2026-12-14T03:45:38.531Z"
+    },
+    {
+      "round": "3",
+      "step": "Contribute (on time)",
+      "who": "member G",
+      "txHash": "57394b9944fdaa0c0dfc85ebcd242222a7a38c17ceda93daafee10763754d064",
+      "proves": "member G paid 5 tADA, signed, before the deadline: recorded as on time (flag 1).",
+      "detail": "",
+      "n": 45,
+      "url": "https://preprod.cardanoscan.io/transaction/57394b9944fdaa0c0dfc85ebcd242222a7a38c17ceda93daafee10763754d064",
+      "at": "2026-12-14T03:46:34.894Z"
+    },
+    {
+      "round": "3",
+      "step": "Contribute (on time)",
+      "who": "member H",
+      "txHash": "3dc76f46b94f9df943a57630826aaea9c6237678a9b21e0ee12a0eec2630910a",
+      "proves": "member H paid 5 tADA, signed, before the deadline: recorded as on time (flag 1).",
+      "detail": "",
+      "n": 46,
+      "url": "https://preprod.cardanoscan.io/transaction/3dc76f46b94f9df943a57630826aaea9c6237678a9b21e0ee12a0eec2630910a",
+      "at": "2026-12-14T03:47:16.258Z"
+    },
+    {
+      "round": "3",
+      "step": "Contribute (on time)",
+      "who": "member I",
+      "txHash": "410dd154df496ac41852d5aa9d61c4b175981793366df817e8dd2c20257a4af8",
+      "proves": "member I paid 5 tADA, signed, before the deadline: recorded as on time (flag 1).",
+      "detail": "",
+      "n": 47,
+      "url": "https://preprod.cardanoscan.io/transaction/410dd154df496ac41852d5aa9d61c4b175981793366df817e8dd2c20257a4af8",
+      "at": "2026-12-14T03:47:52.065Z"
+    },
+    {
+      "round": "3",
+      "step": "Contribute (late)",
+      "who": "member J",
+      "txHash": "3041d11ffba4590cdf162429be9daa82ee0143d077093400c1ff102db63a0818",
+      "proves": "member J paid 5 tADA after the deadline: the contract records it as late (flag 2), so it will not be eligible.",
+      "detail": "",
+      "n": 48,
+      "url": "https://preprod.cardanoscan.io/transaction/3041d11ffba4590cdf162429be9daa82ee0143d077093400c1ff102db63a0818",
+      "at": "2026-12-14T03:50:08.735Z"
+    },
+    {
+      "round": "3",
+      "step": "Settle",
+      "who": "organiser",
+      "txHash": "2d3e9badb4b36f33671cdde9d9daae093af6b1483a648067f99f3815bd085b73",
+      "proves": "**Deposit and pool both exhausted: reduced pot.** A and B missed again; the pool could not cover everything, so member D received a reduced 46.03 tADA (pot 46.50 tADA − fee 0.47 tADA) and the shortfall of 3.50 tADA was recorded on chain. The circle continued.",
+      "detail": "member A missed: deposit covered 0, pool 5, uncovered 0; marked defaulted; member B missed: deposit covered 0, pool 1.5, uncovered 3.5; marked defaulted",
+      "n": 49,
+      "url": "https://preprod.cardanoscan.io/transaction/2d3e9badb4b36f33671cdde9d9daae093af6b1483a648067f99f3815bd085b73",
+      "at": "2026-12-14T03:50:33.049Z"
     }
   ],
   "checks": [],
@@ -355,5 +553,5 @@
     "Anchor (organiser, returned at close)": "5 tADA",
     "Payment window / grace": "7 min / 30 s"
   },
-  "summary": "| Rounds completed | 2 of 10 |\n|---|---|\n| Members | 10 (A-J) + a separate organiser |\n| Transactions | 31 |\n| Circle closed | no |\n\n**What each rule proved at full size:**\n\n- **Normal full round** (r0, and r4-r8 as they complete): everyone paid, the pot minus the 1% fee went to that round's member.\n- **Miss before your turn** (r1): J never paid; the round settled anyway, J's deposit covered it and a 5 tADA debt was recorded against J.\n- **Miss after your turn, deposit** (r1): A, who had received in r0, never paid; A's deposit covered it and A was marked defaulted."
+  "summary": "| Rounds completed | 4 of 10 |\n|---|---|\n| Members | 10 (A-J) + a separate organiser |\n| Transactions | 49 |\n| Circle closed | no |\n\n**What each rule proved at full size:**\n\n- **Normal full round** (r0, and r4-r8 as they complete): everyone paid, the pot minus the 1% fee went to that round's member.\n- **Miss before your turn** (r1): J never paid; the round settled anyway, J's deposit covered it and a 5 tADA debt was recorded against J.\n- **Miss after your turn, deposit** (r1): A, who had received in r0, never paid; A's deposit covered it and A was marked defaulted.\n- **Miss after your turn, deposit then pool** (r2): A missed again with no deposit left, so the protection pool covered it; B (received in r1) missed and B's deposit covered it, B defaulted.\n- **Deposit and pool exhausted** (r3): A and B missed again; the pool ran out, so the recipient got a reduced pot and the uncovered shortfall was recorded. The circle continued."
 }
