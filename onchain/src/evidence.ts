@@ -136,7 +136,6 @@ function renderMidnight(): string[] {
   if (!existsSync(path)) return [];
   const m = JSON.parse(readFileSync(path, "utf8"));
   if (!m.contractAddress) return [];
-  const explorer = (id: string) => `https://explorer.preview.midnight.network/transactions/${id}`;
   const out = [
     "## Midnight Preview: the private on-time receipt",
     "",
@@ -147,10 +146,10 @@ function renderMidnight(): string[] {
     "|---|---|",
     `| Contract address | \`${m.contractAddress}\` |`,
     "",
-    "| Step | What happened | Transaction id | Block |",
+    "| Step | What happened | Transaction hash | Block |",
     "|---|---|---|---|",
   ];
-  for (const s of m.steps) out.push(`| ${s.step} | ${s.detail} | [\`${String(s.txId).slice(0, 18)}…\`](${explorer(s.txId)}) | ${s.blockHeight ?? ""} |`);
+  for (const s of m.steps) out.push(`| ${s.step} | ${s.detail} | \`${s.txHash}\` | ${s.blockHeight ?? ""} |`);
   out.push("");
   for (const s of m.steps) {
     if (s.step === "registerReceipt") {
@@ -161,6 +160,9 @@ function renderMidnight(): string[] {
       out.push(`**Verifier request** \`${s.request}\`: verified before the proof = ${s.verifiedBefore}, after = ${s.verifiedAfter}. The app's \`/verify/midnight\` page reads this from the contract.`, "");
     }
   }
-  out.push("Full transaction ids are in `contracts/midnight/evidence.json`.", "");
+  out.push(
+    "Each hash can be looked up on the official Preview indexer (`https://indexer.preview.midnight.network/api/v4/graphql`, query `transactions(offset: {hash: ...})`) or any Midnight Preview explorer. The Midnight.js transaction ids are in `contracts/midnight/evidence.json`.",
+    "",
+  );
   return out;
 }

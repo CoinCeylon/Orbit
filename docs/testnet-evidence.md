@@ -191,11 +191,11 @@ The Orbit receipt contract (`contracts/midnight/orbit_receipt.compact`, Compact 
 |---|---|
 | Contract address | `dad3a0f820eff0ecbde09b8de1ca250785059985d2cb2ca90dce9b7081ea1b19` |
 
-| Step | What happened | Transaction id | Block |
+| Step | What happened | Transaction hash | Block |
 |---|---|---|---|
-| Deploy | Deployed orbit_receipt.compact. The ledger stores only issuerKeyHash = hash(issuer key). | [`00f8af56771561ab13…`](https://explorer.preview.midnight.network/transactions/00f8af56771561ab13c80ce0f961a164c19c9f88bc6b866cbbed8eb602ec158a12) | 531026 |
-| registerReceipt | Issuer verified Cardano settlement 2ce0a4761d9932fab317daba0ae591a68f64a5f5ac193c34a936fb0748eb8a68, slot 2, as eligible (on time), then published one receipt commitment = hash(holder key). It contains no name, address or Cardano tx id. | [`00a37bc67a882291f2…`](https://explorer.preview.midnight.network/transactions/00a37bc67a882291f23bcd2bfbbd7dcbfe3feee5edd8d40fc8fd81b86d5f7a6d59) | 531031 |
-| proveOnTime | The holder proved, in zero knowledge, that it holds a receipt in the issued tree, bound to a fresh verifier request. Only the request id is disclosed. | [`00221e72bb7ccc1ac4…`](https://explorer.preview.midnight.network/transactions/00221e72bb7ccc1ac40fdd52f97f498446b770ca23aa14e9550cd89e5f6cfca946) | 531035 |
+| Deploy | Deployed orbit_receipt.compact. The ledger stores only issuerKeyHash = hash(issuer key). | `0fe4ea4fa96b1f522f8b167b1ffb313992b9fcf3897852a24bb90307bfd17d7b` | 531026 |
+| registerReceipt | Issuer verified Cardano settlement 2ce0a4761d9932fab317daba0ae591a68f64a5f5ac193c34a936fb0748eb8a68, slot 2, as eligible (on time), then published one receipt commitment = hash(holder key). It contains no name, address or Cardano tx id. | `f906f06091a4a17684e87e5406eab6c1bc2470a5b6c2e7aeab13d6e732739734` | 531031 |
+| proveOnTime | The holder proved, in zero knowledge, that it holds a receipt in the issued tree, bound to a fresh verifier request. Only the request id is disclosed. | `76422bcfee4c7b7196131322897481e4adda5e5ef58d04a18de6ce906df32327` | 531035 |
 
 **Issuer check before registering** (`scripts/preprod-check.mjs` on the real Cardano settlement):
 
@@ -207,4 +207,4 @@ Published commitment: `801adfafd8da413f8410eafb7a503a843a4df5433641336a6929d4acc
 
 **Verifier request** `d1927efecd47c60e595f31432e3e79e985a243c92a17e458e6b04a1d7f16684f`: verified before the proof = false, after = true. The app's `/verify/midnight` page reads this from the contract.
 
-Full transaction ids are in `contracts/midnight/evidence.json`.
+Each hash can be looked up on the official Preview indexer (`https://indexer.preview.midnight.network/api/v4/graphql`, query `transactions(offset: {hash: ...})`) or any Midnight Preview explorer. The Midnight.js transaction ids are in `contracts/midnight/evidence.json`.
