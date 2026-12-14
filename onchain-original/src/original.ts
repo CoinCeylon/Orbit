@@ -48,7 +48,10 @@ export const nowSlot = () => msToSlot(Date.now());
 export async function tipSlot(): Promise<number> {
   const [tip] = await koios("/tip");
   if (!Number.isSafeInteger(tip?.abs_slot)) throw new Error("Koios returned no tip slot");
-  return tip.abs_slot;
+  // Some Koios servers lag several blocks behind. A lower bound taken from a
+  // stale tip makes the window close before the transaction reaches a node,
+  // so never go further back than one minute before the local clock's slot.
+  return Math.max(tip.abs_slot, nowSlot() - 60);
 }
 
 // ---------------------------------------------------------------------------

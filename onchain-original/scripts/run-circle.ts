@@ -57,10 +57,20 @@ if (existsSync(CIRCLE_JSON)) {
     detail: `Locked ${tada(holdings(r.circle))}. Script address ${script.address}.` });
 }
 
+/**
+ * Read the circle state. One Koios server can lag behind the chain; if it
+ * returns a circle output created by an EARLIER step of this run (already
+ * spent), the answer is stale: ask again until a current server answers.
+ */
 const live = async (): Promise<Live> => {
-  const l = await fetchLive(script);
-  if (!l) throw new Error("circle output not found");
-  return l;
+  for (let i = 0; ; i++) {
+    const l = await fetchLive(script);
+    const steps = ev.steps.map(st => st.txHash);
+    const stale = l && steps.slice(0, -1).includes(l.utxo.input.txHash);
+    if (l && !stale) return l;
+    if (i >= 40) throw new Error(l ? "Koios keeps returning a spent circle output" : "circle output not found");
+    await sleep(3_000);
+  }
 };
 const confirmedNext = (txHash: string) => async () => (await fetchLive(script))?.utxo.input.txHash === txHash;
 
@@ -69,8 +79,8 @@ let loopFailures = 0;
 async function once(what: string, f: () => Promise<void>) {
   try { await f(); loopFailures = 0; } catch (e) {
     loopFailures++;
-    log(`  ${what} failed (${loopFailures}/6): ${(e as Error).message.slice(0, 300)}`);
-    if (loopFailures >= 6) throw e;
+    log(`  ${what} failed (${loopFailures}/12): ${(e as Error).message.slice(0, 300)}`);
+    if (loopFailures >= 12) throw e;
     await sleep(15_000);
   }
 }

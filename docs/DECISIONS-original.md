@@ -29,3 +29,7 @@ Choices made while building the `original` branch. Each has a one-line reason. W
 23. Practice organiser takes slot 1 only with a verified receipt, otherwise slot 10: rule 6 enforced by the app, matching the organiser-signed payout order on chain.
 24. Practice schema upgraded with idempotent ALTER TABLE statements: existing local databases keep working.
 25. Retries recompute the validity window and on-time payments need 90 s of margin: D's round-0 payment sent 27 s before the deadline expired unconfirmed, and retries reused the stale window. D then paid round 0 late (recorded honestly in the evidence).
+26. The Preprod run is wrapped in a restart loop: a Koios connection timeout during a read crashed it once after round 1; the run resumes from circle.json, so a restart is safe.
+27. A 3-minute round window is too short for four sequential payments on Preprod (each waits for a block, plus the 90 s on-time margin): only A paid round 3 on time, B/C/D paid late. All still count as paid; the late flags are recorded honestly and checked. A real circle would use days.
+28. tipSlot never returns less than the local clock's slot minus 60 s: one Koios server lagged ~14 blocks, so close transactions built from its tip expired on arrival.
+29. The run's state read rejects a circle output created by an earlier step: one Koios server was stuck at block 5526618 and answered about half of all requests with already-spent outputs.
