@@ -16,7 +16,7 @@ import { loadMembers, type Member } from "../src/wallets.js";
 import { explorerTx } from "../src/provider.js";
 import {
   SIZE, CONTRIBUTION, POT, contribute, contributionWindow, coveredAmount, dueMs, fetchLive, minimumReserve,
-  msToSlot, nowSlot, openCircle, orbitScript, settle, settleWindow, slotToMs, stateLovelace,
+  msToSlot, nowSlot, openCircle, tipSlot, orbitScript, settle, settleWindow, slotToMs, stateLovelace,
   type Live, type OrbitScript,
 } from "../src/orbit.js";
 import { CIRCLE_JSON, addStep, loadEvidence, log, saveEvidence, sleep, waitForTx } from "../src/evidence.js";
@@ -52,6 +52,8 @@ async function waitUntilSlot(slot: number, why: string) {
   if (s > 0) {
     log(`  waiting ${s} s ${why}`);
     await sleep(s * 1000 + 1500);
+  } else {
+    await sleep(5000); // the clock has passed it; wait for a block to move the chain tip there
   }
 }
 
@@ -129,11 +131,12 @@ async function step(): Promise<boolean> {
   log(`Round ${round}: recipient ${bySlot(round).name}; state holds ${tada(stateLovelace(s))} (reserve ${tada(s.reserve)}, floor ${tada(minimumReserve(round))}); payments [${s.payments.join(",")}]; due ${new Date(dueMs(s)).toISOString().slice(11, 19)}`);
 
   // 1. On-time payments, in payout order.
+  const tip = await tipSlot();
   const onTimeNext = members.find(m => s.payments[m.slot - 1] === 0 && !skip.includes(m.slot) && !late.includes(m.slot));
   if (onTimeNext) {
-    const w = contributionWindow(s, false);
+    const w = contributionWindow(s, false, tip);
     if (!w) {
-      if (nowSlot() < msToSlot(s.openedMs)) {
+      if (tip < msToSlot(s.openedMs)) {
         await waitUntilSlot(msToSlot(s.openedMs), `for round ${round} to open`);
         return false;
       }
@@ -154,7 +157,7 @@ async function step(): Promise<boolean> {
   // 2. Late payments: only after the deadline has passed.
   const lateNext = members.find(m => s.payments[m.slot - 1] === 0 && late.includes(m.slot));
   if (lateNext) {
-    const w = contributionWindow(s, true);
+    const w = contributionWindow(s, true, tip);
     if (!w) {
       await waitUntilSlot(msToSlot(dueMs(s)) + 1, `until the round ${round} deadline passes (late payment)`);
       return false;
@@ -168,7 +171,7 @@ async function step(): Promise<boolean> {
   }
 
   // 3. Settle.
-  const w = settleWindow(s);
+  const w = settleWindow(s, tip);
   if (!w) {
     await waitUntilSlot(msToSlot(dueMs(s) + s.graceMs - 1) + 1, `until round ${round} can settle (deadline + grace)`);
     return false;

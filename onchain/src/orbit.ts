@@ -28,6 +28,7 @@ import {
   type UTxO,
 } from "@meshsdk/core";
 import { NETWORK_ID, provider } from "./provider.js";
+import { koios } from "../../lib/koios.mjs";
 import type { Member } from "./wallets.js";
 
 // ---------------------------------------------------------------------------
@@ -51,6 +52,18 @@ const ZERO_SLOT = 86_400;
 export const slotToMs = (slot: number) => ZERO_TIME + (slot - ZERO_SLOT) * 1000;
 export const msToSlot = (ms: number) => ZERO_SLOT + Math.floor((ms - ZERO_TIME) / 1000);
 export const nowSlot = () => msToSlot(Date.now());
+
+/**
+ * Slot of the newest block. A node checks a tx's LOWER bound against its own
+ * tip, not the wall clock: between blocks (~20 s on Preprod) the tip lags, so a
+ * lower bound of "now" is rejected as OutsideValidityInterval. Lower bounds
+ * are therefore never later than this.
+ */
+export async function tipSlot(): Promise<number> {
+  const [tip] = await koios("/tip");
+  if (!Number.isSafeInteger(tip?.abs_slot)) throw new Error("Koios returned no tip slot");
+  return tip.abs_slot;
+}
 
 // ---------------------------------------------------------------------------
 // Script: the compiled validator with its `seed` parameter applied
@@ -289,19 +302,19 @@ async function spendState(o: {
  *   late:    the whole range starts strictly after due         -> payment flag 2
  * A range that straddles the deadline is rejected by the validator, so we never build one.
  */
-export function contributionWindow(s: State, late: boolean): { lowerSlot: number; upperSlot: number } | null {
+export function contributionWindow(s: State, late: boolean, tip: number): { lowerSlot: number; upperSlot: number } | null {
   const now = nowSlot();
   const openedSlot = msToSlot(s.openedMs); // opened_ms is always a whole slot
   const dueSlot = msToSlot(dueMs(s)); // slot whose time == due
   if (!late) {
-    if (now < openedSlot) return null; // round not open yet
-    const lowerSlot = Math.max(openedSlot, now - 60);
+    if (tip < openedSlot) return null; // round not open yet (on chain)
+    const lowerSlot = Math.max(openedSlot, tip - 60);
     const upperSlot = Math.min(dueSlot, lowerSlot + MAX_RANGE_MS / 1000, now + 180);
     if (upperSlot < now + 40) return null; // too close to the deadline to be included on time
     return { lowerSlot, upperSlot };
   }
-  if (now <= dueSlot) return null; // not late yet
-  const lowerSlot = Math.max(dueSlot + 1, now - 60);
+  if (tip <= dueSlot) return null; // not late yet (on chain)
+  const lowerSlot = Math.max(dueSlot + 1, tip - 60);
   return { lowerSlot, upperSlot: Math.min(lowerSlot + MAX_RANGE_MS / 1000, now + 180) };
 }
 
@@ -327,11 +340,11 @@ export async function contribute(member: Member, script: OrbitScript, live: Live
 // ---------------------------------------------------------------------------
 // 3. Settle: pay the pot to this round's recipient
 // ---------------------------------------------------------------------------
-export function settleWindow(s: State): { lowerSlot: number; upperSlot: number } | null {
+export function settleWindow(s: State, tip: number): { lowerSlot: number; upperSlot: number } | null {
   const earliest = msToSlot(dueMs(s) + s.graceMs - 1) + 1; // first slot with time >= due + grace
   const now = nowSlot();
-  if (now < earliest) return null;
-  const lowerSlot = Math.max(earliest, now - 60);
+  if (tip < earliest) return null;
+  const lowerSlot = Math.max(earliest, tip - 60);
   // The upper bound becomes the next round's opened_ms: keep it short so the next round starts soon.
   return { lowerSlot, upperSlot: now + 75 };
 }

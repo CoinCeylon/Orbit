@@ -104,6 +104,13 @@ function renderMarkdown(e: Evidence): string {
     for (const m of e.members) lines.push(`| ${m.slot} | ${m.name} | ${m.role} | [\`${m.address.slice(0, 24)}…\`](${explorerAddress(m.address)}) |`);
     lines.push("");
   }
+  lines.push(
+    "**Planned vs unplanned late payments.** The run planned one missed payment (member01, round 3, covered by the reserve) and one late payment (member02, round 4). " +
+      "Every other payment marked LATE below was meant to be on time but missed the 7-minute window because Preprod sometimes went several minutes without a block " +
+      "(one round-5 payment expired after about 4.5 minutes without being included and was rebuilt). The validator accepted each one as late (flag 2), which is exactly what it should do; " +
+      "late payers are simply not eligible for that round's receipt.",
+    "",
+  );
   lines.push("## Transactions", "", "| # | Round | Step | Who | What happened | Transaction |", "|---|---|---|---|---|---|");
   for (const s of e.steps) {
     lines.push(`| ${s.n} | ${s.round ?? "–"} | ${s.step} | ${s.who} | ${s.detail} | [\`${s.txHash.slice(0, 16)}…\`](${s.url}) |`);
