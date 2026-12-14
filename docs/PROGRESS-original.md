@@ -16,3 +16,4 @@ Times are Sri Lanka time (UTC+5:30).
 - 09:02 10-member run: rounds 0-1 settled (31 txs)
 - 09:20 10-member run: rounds 0-3 settled (49 txs)
 - 09:39 10-member run: rounds 0-5 settled (71 txs)
+- 09:51 10-member run: stopped partial after rounds 0-6 (Koios connection failures in round 7, deadline). Eligibility check10 not run.
