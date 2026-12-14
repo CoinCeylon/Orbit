@@ -11,26 +11,34 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { confirmations } from "../../lib/koios.mjs";
-import { loadParties } from "../src/wallets.js";
-import { loadEvidence, saveEvidence, log, sleep, type Check } from "../src/evidence.js";
+import { loadParties, loadParties10 } from "../src/wallets.js";
+import { RUN10, loadEvidence, saveEvidence, log, sleep, type Check } from "../src/evidence.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const ev = loadEvidence();
 if (!ev.script) throw new Error("No circle yet: run npm run circle first");
 const policy = ev.script.policy;
-const { members } = await loadParties();
+const { members } = RUN10 ? await loadParties10() : await loadParties();
 const settlement = (round: number) => {
   const s = ev.steps.find(x => x.round === String(round) && x.step === "Settle");
   if (!s) throw new Error(`No settlement for round ${round} yet`);
   return s.txHash;
 };
-const cases = [
+// 10-member run (ORBIT_RUN=10): two on-time payments, one missed, one defaulted.
+const cases10 = [
+  { round: 0, slot: 2, title: "On-time payment is eligible (member B, round 0)", expected: "eligible: true, exit 0", want: 0 },
+  { round: 4, slot: 3, title: "On-time payment is eligible (member C, round 4)", expected: "eligible: true, exit 0", want: 0 },
+  { round: 1, slot: 10, title: "Missed payment is not eligible (member J, round 1: never paid, debt recorded)", expected: "eligible: false (missed), exit 2", want: 2 },
+  { round: 4, slot: 1, title: "Defaulted member is not eligible (member A, round 4: paid, but defaulted since round 1)", expected: "eligible: false (defaulted), exit 2", want: 2 },
+];
+const cases4 = [
   { round: 0, slot: 2, title: "On-time payment is eligible (member B, round 0)", expected: "eligible: true, exit 0", want: 0 },
   { round: 0, slot: 4, title: "Late payment is not eligible (member D, round 0: landed after the deadline)", expected: "eligible: false (late), exit 2", want: 2 },
   { round: 1, slot: 4, title: "Missed payment is not eligible (member D, round 1: never paid, debt recorded)", expected: "eligible: false (missed), exit 2", want: 2 },
   { round: 2, slot: 3, title: "Late payment is not eligible (member C, round 2: paid after the deadline)", expected: "eligible: false (late), exit 2", want: 2 },
   { round: 3, slot: 1, title: "Defaulted member is not eligible even when on time (member A, round 3)", expected: "eligible: false (defaulted), exit 2", want: 2 },
 ];
+const cases = RUN10 ? cases10 : cases4;
 const only = process.argv[2] ? Number(process.argv[2]) : undefined;
 const checks: Check[] = ev.checks ?? [];
 for (const c of cases) {

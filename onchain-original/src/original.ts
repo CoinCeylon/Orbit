@@ -45,6 +45,13 @@ export const slotToMs = (slot: number) => ZERO_TIME + (slot - ZERO_SLOT) * 1000;
 export const msToSlot = (ms: number) => ZERO_SLOT + Math.floor((ms - ZERO_TIME) / 1000);
 export const nowSlot = () => msToSlot(Date.now());
 /** Slot of the newest block: the node checks lower bounds against this, not the wall clock. */
+/**
+ * Upper bound (seconds from now) for settle/join windows. The next round opens
+ * at the settlement's upper bound, so the 10-member run keeps it short (60 s)
+ * to avoid idle time; the 4-member run used 90 s.
+ */
+const SHORT_S = process.env.ORBIT_RUN === "10" ? 60 : 90;
+
 export async function tipSlot(): Promise<number> {
   const [tip] = await koios("/tip");
   if (!Number.isSafeInteger(tip?.abs_slot)) throw new Error("Koios returned no tip slot");
@@ -271,7 +278,7 @@ async function spendCircle(o: {
 async function nowWindow(maxUpperMs?: number): Promise<Window> {
   const tip = await tipSlot();
   const lowerSlot = tip - 30;
-  let upperSlot = Math.min(nowSlot() + 150, lowerSlot + MAX_RANGE_MS / 1000);
+  let upperSlot = Math.min(nowSlot() + (SHORT_S === 60 ? 60 : 150), lowerSlot + MAX_RANGE_MS / 1000);
   if (maxUpperMs !== undefined) upperSlot = Math.min(upperSlot, msToSlot(maxUpperMs));
   return { lowerSlot, upperSlot };
 }
@@ -319,7 +326,7 @@ export async function settleWindow(d: Circle): Promise<Window | null> {
   const earliest = allPaid(d) ? msToSlot(d.openedMs) : msToSlot(deadline(d) + d.graceMs - 1) + 1;
   if (tip < earliest) return null;
   const lowerSlot = Math.max(earliest, tip - 30);
-  return { lowerSlot, upperSlot: Math.min(nowSlot() + 90, lowerSlot + MAX_RANGE_MS / 1000) };
+  return { lowerSlot, upperSlot: Math.min(nowSlot() + SHORT_S, lowerSlot + MAX_RANGE_MS / 1000) };
 }
 
 export async function settle(payer: Party, recipient: Party, script: CircleScript, live: Live, w: Window) {

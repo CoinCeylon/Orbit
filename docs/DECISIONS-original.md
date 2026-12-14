@@ -33,3 +33,14 @@ Choices made while building the `original` branch. Each has a one-line reason. W
 27. A 3-minute round window is too short for four sequential payments on Preprod (each waits for a block, plus the 90 s on-time margin): only A paid round 3 on time, B/C/D paid late. All still count as paid; the late flags are recorded honestly and checked. A real circle would use days.
 28. tipSlot never returns less than the local clock's slot minus 60 s: one Koios server lagged ~14 blocks, so close transactions built from its tip expired on arrival.
 29. The run's state read rejects a circle output created by an earlier step: one Koios server was stuck at block 5526618 and answered about half of all requests with already-spent outputs.
+
+### 10-member run (14 Dec)
+30. Members A-J = member01-10; a NEW organiser wallet (phrase only in git-ignored onchain-original/.env): the organiser must not be a member, and all ten member wallets are now members.
+31. Funded from member J (held ~9,557 faucet tADA): 60 tADA to the organiser, +20 to E, +15 to F, in one tx (5259bec3…). No wallet was empty, so no NEEDS-HUMAN entry.
+32. Full-size amounts kept (5 tADA contribution, 5 deposit, 10 pool, 50 tADA pot) to match main's 10-member circle; every wallet can cover it.
+33. Window 7 min + 30 s grace: ten sequential confirmed payments take ~4-6 min on Preprod, leaving the 90 s on-time margin.
+34. Plan: r1 A (after turn) + J (before turn) miss; r2 A (pool) + B (deposit) miss; r3 A + B miss so the pool runs out (reduced pot). This makes the reduced pot happen naturally with only three waiting rounds.
+35. Settle/join windows capped at 60 s for this run: the next round opens at the settlement's upper bound, so a shorter window removes idle time per round.
+36. Separate files (circle-10.json, evidence-10.json, docs/testnet-evidence-original-10.md, contracts/midnight/evidence-original-10.json, new holder key ORBIT_ORIGINAL10_HOLDER_KEY): the 4-member evidence is never touched.
+37. The run commits and pushes itself after every two rounds and stops at 09:58 Colombo, marking the evidence partial.
+38. Eligibility: B r0 and C r4 (on time, eligible), J r1 (missed), A r4 (defaulted). Midnight receipt for B's r0 payment.

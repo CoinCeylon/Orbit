@@ -19,6 +19,10 @@
     "fund": "tsx scripts/fund.ts",
     "circle": "tsx scripts/run-circle.ts",
     "check": "tsx scripts/check-eligibility.ts",
+    "fund10": "tsx scripts/fund10.ts",
+    "balances10": "tsx scripts/balances10.ts",
+    "circle10": "ORBIT_RUN=10 tsx scripts/run-circle-10.ts",
+    "check10": "ORBIT_RUN=10 tsx scripts/check-eligibility.ts",
     "typecheck": "tsc --noEmit"
   }
 }

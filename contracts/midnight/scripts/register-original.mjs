@@ -24,8 +24,11 @@ import { buildProviders, open, loadEvidence, readLedger, receiptCommitment } fro
 const [memberAddress, slot] = process.argv.slice(2);
 if (!memberAddress || !slot) throw new Error("Usage: node scripts/register-original.mjs <member address> <slot>");
 const ROOT = join(HERE, "../..");
-const OUT = join(HERE, "evidence-original.json");
-const ORIGINAL = join(ROOT, "onchain-original/evidence.json");
+// ORBIT_RUN=10: the 10-member run uses its own evidence files and a new holder key.
+const RUN = process.env.ORBIT_RUN === "10" ? "-10" : "";
+const KEY_NAME = RUN ? "ORBIT_ORIGINAL10_HOLDER_KEY" : "ORBIT_ORIGINAL_HOLDER_KEY";
+const OUT = join(HERE, `evidence-original${RUN}.json`);
+const ORIGINAL = join(ROOT, `onchain-original/evidence${RUN}.json`);
 const hex = b => Buffer.from(b).toString("hex");
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -33,11 +36,11 @@ const version = await proofServerUp();
 if (!version) throw new Error("Proof server not reachable at http://127.0.0.1:6300");
 log(`proof server ${version}`);
 const secrets = loadSecrets();
-if (!process.env.ORBIT_ORIGINAL_HOLDER_KEY) {
-  process.env.ORBIT_ORIGINAL_HOLDER_KEY = hex(randomBytes(32));
-  appendFileSync(ENV_PATH, `ORBIT_ORIGINAL_HOLDER_KEY=${process.env.ORBIT_ORIGINAL_HOLDER_KEY}\n`);
+if (!process.env[KEY_NAME]) {
+  process.env[KEY_NAME] = hex(randomBytes(32));
+  appendFileSync(ENV_PATH, `${KEY_NAME}=${process.env[KEY_NAME]}\n`);
 }
-const holderKey = fromHex(process.env.ORBIT_ORIGINAL_HOLDER_KEY);
+const holderKey = fromHex(process.env[KEY_NAME]);
 const contractAddress = loadEvidence().contractAddress;
 if (!contractAddress) throw new Error("No deployed receipt contract in contracts/midnight/evidence.json");
 const out = existsSync(OUT) ? JSON.parse(readFileSync(OUT, "utf8")) : { network: "Midnight Preview", contractAddress, steps: [] };
@@ -85,7 +88,7 @@ if (!out.steps.some(s => s.step === "registerReceipt")) {
 
 const request = randomBytes(32);
 const before = (await readLedger(providers, contractAddress)).verified.member(request);
-const holder = await open(providers, contractAddress, "orbit-holder-original", { holderKey });
+const holder = await open(providers, contractAddress, "orbit-holder-original" + RUN, { holderKey });
 log(`proveOnTime for fresh request ${hex(request)} (proving)…`);
 const p = await holder.callTx.proveOnTime(request);
 const after = (await readLedger(providers, contractAddress)).verified.member(request);
