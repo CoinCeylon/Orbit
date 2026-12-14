@@ -1,13 +1,31 @@
-# Orbit Cardano escrow
+# Orbit: Cardano contracts (Aiken)
 
-Run aiken check and aiken build with Aiken v1.1.24. The compiled Plutus V3 blueprint is plutus.json.
+The circle validator and the Circle NFT minting policy, in one script.
 
-The mint policy and spend validator share one seed output reference. The unique ORBIT marker identifies the continuing circle state. Aiken validates enrollment, signatures, finite payment windows, participant deposits, the reserve floor and the scheduled recipient. The final transaction burns the marker.
+| | Version |
+|---|---|
+| Aiken compiler | v1.1.24 |
+| aiken-lang/stdlib | v4.0.0 |
+| Plutus | V3 |
 
-See ../../docs/testnet.md for the Preprod handoff and eligibility checker.
+## Files
 
-## Tests
+| File | What it is |
+|---|---|
+| `lib/orbit/types.ak` | The datum (circle state), member record and redeemers |
+| `lib/orbit/rules.ak` | The rules as plain "state before → state after" functions, including the default rules |
+| `validators/circle.ak` | The validator: checks each transaction matches the rules |
+| `validators/circle.test.ak` | 32 tests: every rule, both default cases, and cheating attempts |
+| `plutus.json` | Compiled output (blueprint) used by the app. Regenerate with `aiken build` |
 
-`aiken check` runs 41 checks: 4 rule tests in `lib/orbit_rules.ak` and 37 validator tests in `validators/orbit.test.ak`. The validator tests cover every rule the Preprod scripts in `../../onchain` exercise: opening (all 10 signatures, seed spent, one token, exact value, opened_ms = upper bound, at most 5 minutes of validity), contributing on time or late (a range that straddles the deadline is rejected), settling (deadline, recipient, pot, next round opening), the reserve covering a missed payment above its floor, and the final settlement that burns the token and returns the reserve and bond. Tests marked `fail` are cheating attempts that must be rejected.
+## Commands
 
-A real Preprod deployment and full circle is recorded in `../../docs/testnet-evidence.md`.
+```bash
+aiken check          # compile and run all tests
+aiken check -m default   # run only tests whose name contains "default"
+aiken build          # write plutus.json
+```
+
+The validator takes one parameter (`seed`: an `OutputReference` the organiser owns). The app applies it per circle, so every circle gets its own script address and its own NFT policy.
+
+See `docs/HOW_IT_WORKS.md` at the repo root for a plain-English explanation.

@@ -1,13 +1,13 @@
-name = "orbit/cardano"
+name = "coinceylon/orbit"
 version = "0.0.0"
 compiler = "v1.1.24"
 plutus = "v3"
 license = "Apache-2.0"
-description = "Aiken contracts for project 'orbit/cardano'"
+description = "Orbit: rotating savings circle validator and Circle NFT policy (Cardano Preprod)"
 
 [repository]
-user = "orbit"
-project = "cardano"
+user = "CoinCeylon"
+project = "Orbit"
 platform = "github"
 
 [[dependencies]]

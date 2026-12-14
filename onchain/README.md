@@ -1,6 +1,6 @@
 # onchain: run a real Orbit circle on Cardano Preprod
 
-Headless Node scripts (TypeScript, Mesh SDK 2.0.1) that deploy the Aiken contract in `../contracts/cardano` on **Cardano Preprod** and run one full circle: open, 10 rounds, close. No browser wallet is involved: the 10 member wallets are recovery phrases in a git-ignored `.env`. Chain data and submission go through `../lib/koios.mjs` (Koios Preprod, no API key).
+Headless Node scripts (TypeScript, Mesh SDK 2.0.1) that deploy the Aiken contract in `../contracts/cardano-v0` on **Cardano Preprod** and run one full circle: open, 10 rounds, close. No browser wallet is involved: the 10 member wallets are recovery phrases in a git-ignored `.env`. Chain data and submission go through `../lib/koios.mjs` (Koios Preprod, no API key).
 
 The evidence from the real run is in [`../docs/testnet-evidence.md`](../docs/testnet-evidence.md).
 

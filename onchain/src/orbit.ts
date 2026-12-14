@@ -1,5 +1,5 @@
 /**
- * Builds the transactions that the Orbit validator (contracts/cardano/validators/orbit.ak)
+ * Builds the transactions that the Orbit validator (contracts/cardano-v0/validators/orbit.ak)
  * checks. Four kinds:
  *
  *   open        mint the ORBIT state token and lock bond + reserve with the first State datum
@@ -8,7 +8,7 @@
  *               (the reserve covers missed payments) and open the next round
  *   settle (round 10) the same, but burn the token and return reserve + bond to the funder
  *
- * The rules below mirror contracts/cardano/lib/orbit_rules.ak. If the two ever
+ * The rules below mirror contracts/cardano-v0/lib/orbit_rules.ak. If the two ever
  * disagree, the validator rejects the transaction: the chain is the final judge.
  */
 import { readFileSync } from "node:fs";
@@ -68,7 +68,7 @@ export async function tipSlot(): Promise<number> {
 // ---------------------------------------------------------------------------
 // Script: the compiled validator with its `seed` parameter applied
 // ---------------------------------------------------------------------------
-const BLUEPRINT = join(dirname(fileURLToPath(import.meta.url)), "../../contracts/cardano/plutus.json");
+const BLUEPRINT = join(dirname(fileURLToPath(import.meta.url)), "../../contracts/cardano-v0/plutus.json");
 
 export type Seed = { txHash: string; outputIndex: number };
 export type OrbitScript = { seed: Seed; cbor: string; policy: string; address: string; unit: string };
