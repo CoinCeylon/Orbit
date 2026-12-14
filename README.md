@@ -57,8 +57,10 @@ Built on **Cardano** (escrow and circle rules) and **Midnight** (private, zero-k
 |---|---|
 | Cardano escrow contract | **Deployed on Preprod.** A full 10-member circle ran with real transactions: contributions, on-time and late payments, settlements, a reserve-covered miss and the final close. See [docs/testnet-evidence.md](docs/testnet-evidence.md). Script address: [`addr_test1wr2pwwxfnhc9szlcll7urzq3plgyp5jr48xryckymgq8exc3x9w68`](https://preprod.cardanoscan.io/address/addr_test1wr2pwwxfnhc9szlcll7urzq3plgyp5jr48xryckymgq8exc3x9w68) (policy id `d41738c99df0580bf8fffdc188110fd040d243a9cc3262c4da007c9b`) |
 | Cardano → Midnight check | `scripts/preprod-check.mjs` verified a real on-time settlement as **eligible**, and a late payment and a reserve-covered miss as **not eligible** |
-| Midnight receipt contract | **Deployed on Midnight Preview** at `dad3a0f820eff0ecbde09b8de1ca250785059985d2cb2ca90dce9b7081ea1b19` from headless Node scripts (no browser wallet). Transaction hashes: deploy `0fe4ea4fa96b1f522f8b167b1ffb313992b9fcf3897852a24bb90307bfd17d7b` (block 531026); `registerReceipt` for the eligible on-time Cardano payment `f906f06091a4a17684e87e5406eab6c1bc2470a5b6c2e7aeab13d6e732739734` (block 531031); `proveOnTime` for a fresh verifier request `76422bcfee4c7b7196131322897481e4adda5e5ef58d04a18de6ce906df32327` (block 531035). The app's `/verify/midnight` page reads the result from the contract without any wallet. See [contracts/midnight/README.md](contracts/midnight/README.md). |
-| Web app | Runs circles in **practice mode** (simulated ledger) so judges can try every rule in minutes without funding wallets |
+| Midnight receipt contract | **Deployed on Midnight Preview** at `dad3a0f820eff0ecbde09b8de1ca250785059985d2cb2ca90dce9b7081ea1b19` from headless Node scripts (no browser wallet). Transaction hashes: deploy `0fe4ea4fa96b1f522f8b167b1ffb313992b9fcf3897852a24bb90307bfd17d7b` (block 531026); `registerReceipt` for the eligible on-time Cardano payment `f906f06091a4a17684e87e5406eab6c1bc2470a5b6c2e7aeab13d6e732739734` (block 531031); `proveOnTime` for a fresh verifier request `76422bcfee4c7b7196131322897481e4adda5e5ef58d04a18de6ce906df32327` (block 531035). The app's `/verify/midnight` page reads the result from the contract without any wallet. The proof shows **one on-time payment**, not a member's full payment history (a history proof is the next version). See [contracts/midnight/README.md](contracts/midnight/README.md). |
+| Web app | Runs circles in **practice mode** (simulated ledger) so judges can try every rule in minutes without funding wallets. The website does not send real transactions; the real Preprod transactions were sent by the scripts in [onchain/](onchain/README.md). |
+
+**Why some payments are flagged late:** in the Preprod run, members' payments queue one at a time through the circle's single contract output, so the last payers in a round (members 07–10 in round 1) waited for earlier blocks and missed the 7-minute window. They did not choose to pay late. The validator correctly flagged them late.
 
 ## 5. Viability and sustainability
 
@@ -72,6 +74,8 @@ Built on **Cardano** (escrow and circle rules) and **Midnight** (private, zero-k
 In this testnet version, if a member who has **not yet** received the pot never pays, settlement waits for them: the circle stays paused and its funds stay locked. Their own earlier contributions are locked too, which discourages it, but a determined non-payer could freeze the circle.
 
 **Version 2** (branch `v2-exit`, with Aiken tests) adds an exit: after the payment deadline, grace period and an abort window, anyone can close a round that cannot settle. Every contribution paid for that round is refunded, the funder recovers the remaining reserve and bond, the marker token is burned, and the non-payer is recorded as defaulted.
+
+The original branch contains an alternative design where a circle can never get stuck (4-member Preprod run, independently reviewed, no critical issues). It is not the submitted version.
 
 **Further roadmap:** a member who misses before their turn has the amount deducted from their own payout instead of pausing the circle; early payout slots are earned through a proven Midnight record; mobile app in Sinhala and Tamil; more credit sources (shop credit, rent, welfare societies) feeding one private credit passport.
 
