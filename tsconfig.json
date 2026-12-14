@@ -38,6 +38,7 @@
   "exclude": [
     "node_modules",
     "contracts/midnight/generated",
-    "onchain"
+    "onchain",
+    "onchain-original"
   ]
 }

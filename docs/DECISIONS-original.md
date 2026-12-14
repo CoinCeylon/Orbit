@@ -20,3 +20,8 @@ Choices made while building the `original` branch. Each has a one-line reason. W
 | 14 | The organiser may not be a member | Keeps refunds and payouts to each key unambiguous. |
 | 15 | Cancel: if the circle never fills up, anyone may close it after the join deadline and refund everything | "No funds locked forever" must also hold before round 0. |
 | 16 | Late payments are allowed until settlement and counted in `late` | Same as main; late money still reaches the recipient, but the payment is not eligible for a receipt. |
+| 17 | The Preprod run reuses the funded wallets in the git-ignored `onchain/.env` (member01-04 as A-D, member10 as organiser) | No new secrets to manage; member10 holds the faucet tADA. |
+| 18 | In the Preprod run, the "member who has not received" is D (the last turn) and misses round 1 | So the debt is deducted at D's own turn in round 3, as the plan requires. |
+| 19 | In the Preprod run, A, defaulted in round 2, pays on time in round 3 | This gives a real "on time but defaulted, so not eligible" case for the Midnight check. |
+| 20 | The organiser submits every settlement and the close | It shows that a non-member (anyone) can settle; the contract does not check who submits. |
+| 21 | Payment window 3 minutes, grace 30 seconds | Within the requested 2-3 minute rounds. |

@@ -1,0 +1,24 @@
+{
+  "name": "@orbit/onchain-original",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Headless Node scripts that deploy Orbit Original (contracts/cardano) on Cardano Preprod and run a 4-member circle (Mesh SDK + Koios via lib/koios.mjs, no browser wallet)",
+  "type": "module",
+  "dependencies": {
+    "@meshsdk/core": "2.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "dotenv": "18.0.10",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2"
+  },
+  "scripts": {
+    "balances": "tsx scripts/balances.ts",
+    "fund": "tsx scripts/fund.ts",
+    "circle": "tsx scripts/run-circle.ts",
+    "check": "tsx scripts/check-eligibility.ts",
+    "typecheck": "tsc --noEmit"
+  }
+}
