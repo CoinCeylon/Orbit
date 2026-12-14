@@ -7,6 +7,8 @@ Built on **Cardano** (escrow and circle rules) and **Midnight** (private, zero-k
 
 ✅ **Running on testnet:** a 4-member Orbit Original circle ran on **Cardano Preprod** through every missed-payment case (a debt before a turn, a default after a turn, the debt deducted at the debtor's own turn) and closed with every deposit returned. It connects to the receipt contract already deployed on **Midnight Preview**. Every transaction, with one plain-English line on what it proves: [docs/testnet-evidence-original.md](docs/testnet-evidence-original.md).
 
+🔟 **Full-size run:** a 10-member Orbit Original circle (5 tADA contribution, 50 tADA pot) was also run on Cardano Preprod from separate wallets. Its evidence, with a summary at the top saying exactly how many rounds completed and which rules were shown at full size: [docs/testnet-evidence-original-10.md](docs/testnet-evidence-original-10.md).
+
 🎥 **Demo video:** [ADD UNLISTED YOUTUBE LINK HERE]
 
 ---
